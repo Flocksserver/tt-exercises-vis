@@ -98,8 +98,9 @@ without a browser):
 npm test          # or: node --test tests/*.test.js
 ```
 
-They cover the notation parser, geometry, the rally resolver, the renderer (arrow merging,
-dashing, zones, multiball) and the i18n layer.
+They cover the notation parser, geometry, the rally resolver, the default replies, the
+sequence splitting, the renderer (arrow merging, dashing, zones, multiball), the examples,
+voice post-processing and the i18n layer.
 
 ## Project structure
 
@@ -112,8 +113,12 @@ src/
     ├── notation.js     parser & validator (grammar + synonyms in one LEXICON)
     ├── geometry.js     table & position coordinates (depths + zones)
     ├── resolver.js     rally-chain origin + direction derivation -> drawable strokes
+    ├── replies.js      default opponent replies (topspin→block, counter→counter, …)
+    ├── sequence.js     sequence input: splitting, footwork, repeats (DOM-free)
     ├── renderer.js     SVG drawing (tables, arrows, zones, multiball, labels)
     ├── export.js       PNG / SVG export
+    ├── examples.js     default drill + example catalogue (DE/EN)
+    ├── voice.js        on-device dictation (Vosk, loaded on first use)
     └── app.js          UI, live validation, auto-render
 tests/                  Node test suite
 ```

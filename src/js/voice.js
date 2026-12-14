@@ -1,14 +1,15 @@
 /*
- * voice.js — EXPERIMENT (Branch experiment/voice-vosk): On-device Spracheingabe via VOSK.
+ * voice.js — On-device Spracheingabe via VOSK (experimentell, in der UI so gekennzeichnet).
  *
  * Vosk (Kaldi als WASM, im Web-Worker) mit FESTER GRAMMATIK: der Erkenner darf nur die erlaubten
  * Wörter ausgeben -> für unser festes Kommando-Vokabular deutlich zuverlässiger als offenes Whisper.
  * Streaming/Echtzeit, kleines Modell (~46 MB DE), kein GPU. Strikt lokal: kein Cloud, kein Key.
  * Lib + Modell werden ERST beim ersten Mic-Klick geladen; Modell wird (Cache API) gecacht -> offline.
  *
- * API (window.TTV.voice) — identisch zur Whisper-Variante, damit app.js unverändert bleibt:
+ * API (window.TTV.voice):
  *   isSupported() · normalize(text) · snap(text) · isRecording() · toggle(lang,{onStatus,onResult})
- * onStatus(state[, info]) state ∈ 'loading'(info=%)|'listening'|'ready'|'done'|'error'
+ * onStatus(state[, info]) state ∈ 'loading'(info=%)|'ready'|'listening'|'done'|'error'
+ * Klicks während das Modell lädt werden ignoriert (kein zweiter Download).
  */
 (function (TTV) {
   'use strict';
@@ -19,13 +20,15 @@
     en: 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz'
   };
   // Erlaubte Wörter (Grammatik) – der Erkenner gibt nur diese aus. „[unk]“ = Rest verwerfen.
+  // Enthält die Notations-Schlüsselwörter (aus/in/oder/bis …), sonst wären nur Positionsfolgen
+  // diktierbar, aber keine Schläge wie „Vorhand Topspin aus Vorhand in Mitte“.
   var GRAMMAR = {
-    de: 'vorhand rückhand mitte links rechts weit tief über ecke diagonal parallel kurz halblang lang frei dann danach und zwei drei vier fünf sechs sieben acht mal topspin block schupf konter flip aufschlag',
-    en: 'forehand backhand middle left right wide over corner diagonal parallel short long free then and two three four five six seven eight times topspin block push counter flip serve'
+    de: 'vorhand rückhand mitte weit tief über ecke diagonal parallel kurz halblang lang aus in auf oder bis frei endlos dann danach und zwei drei vier fünf sechs sieben acht mal topspin block schupf konter flip schuss aufschlag',
+    en: 'forehand backhand middle wide over corner diagonal parallel short long from to or through free endless then and two three four five six seven eight times topspin block push counter flip smash serve'
   };
 
   var libP = null, models = {}, recognizer = null, audioCtx = null, source = null, proc = null,
-    stream = null, recording = false, cb = {}, acc = '', lastPartial = '';
+    stream = null, recording = false, starting = false, cb = {}, acc = '', lastPartial = '';
 
   function hasAC() { return !!(window.AudioContext || window.webkitAudioContext); }
   function isSupported() {
@@ -42,7 +45,12 @@
     t = t.replace(/\b[a-zäöüß]+\b/gi, function (w) { var n = NUM[w.toLowerCase()]; return n != null ? String(n) : w; });
     return t.replace(/\s+/g, ' ').trim();
   }
-  var VOCAB = ('vorhand vh rückhand rueckhand rh mitte fh bh forehand backhand middle mid weit weite tief tiefe über ecke links rechts diagonal parallel kurz halblang lang aus in oder dann danach then frei free endlos endless zwei drei vier fünf fuenf sechs sieben acht mal two three four five six topspin block schupf konter flip aufschlag').split(' ');
+  // Snap-Vokabular = alle Grammatik-Wörter (beide Sprachen) + Kürzel/Schreibvarianten. Exakte
+  // Treffer bleiben immer; unscharf eingerastet wird nur auf Wörter ab 4 Zeichen (sonst würde
+  // z. B. „hand“ zu „and“ und zerlegte die Sequenz).
+  var VOCAB = (GRAMMAR.de + ' ' + GRAMMAR.en + ' vh rh fh bh rueckhand mid weite tiefe fuenf').split(' ');
+  var EXACT = {}; VOCAB.forEach(function (w) { EXACT[w] = true; });
+  var FUZZY = VOCAB.filter(function (w) { return w.length >= 4; });
   var ALIAS = { vorderhand: 'vorhand', vorder: 'vorhand', rück: 'rückhand', rueck: 'rückhand', mittel: 'mitte', mitter: 'mitte', mitt: 'mitte' };
   function lev(a, b) {
     var m = a.length, n = b.length; if (!m) return n; if (!n) return m;
@@ -55,8 +63,9 @@
     for (var k = 0; k < toks.length; k++) {
       var w = toks[k].replace(/[^a-zäöüß0-9]/g, ''); if (!w) continue;
       if (/^\d+$/.test(w)) { out.push(w); continue; }
+      if (EXACT[w]) { out.push(w); continue; }
       if (ALIAS[w]) { out.push(ALIAS[w]); continue; }
-      var best = null, bd = 99; for (var i = 0; i < VOCAB.length; i++) { var d = lev(w, VOCAB[i]); if (d < bd) { bd = d; best = VOCAB[i]; } }
+      var best = null, bd = 99; for (var i = 0; i < FUZZY.length; i++) { var d = lev(w, FUZZY[i]); if (d < bd) { bd = d; best = FUZZY[i]; } }
       if (best && bd <= Math.max(1, Math.floor(w.length / 3))) out.push(best);
     }
     return out.join(' ');
@@ -89,27 +98,35 @@
     } catch (e) { return url; }   // Fallback: direkte URL, Lib lädt selbst (ohne %)
   }
 
-  async function ensureModel(lang, onStatus) {
+  // Modell je Sprache genau EINMAL laden (Promise wird gemerkt; Fehlschlag darf erneut versucht werden).
+  function ensureModel(lang, onStatus) {
     if (models[lang]) return models[lang];
-    var Vosk = await loadLib();
-    if (onStatus) onStatus('loading', 0);
-    var url = MODELS[lang] || MODELS.de;
-    var src = await modelUrl(url, function (p) { if (onStatus) onStatus('loading', p); });
-    try { models[lang] = await Vosk.createModel(src); }
-    catch (e) { if (src !== url) models[lang] = await Vosk.createModel(url); else throw e; }
-    if (onStatus) onStatus('ready');
+    models[lang] = (async function () {
+      var Vosk = await loadLib();
+      if (onStatus) onStatus('loading', 0);
+      var url = MODELS[lang] || MODELS.de;
+      var src = await modelUrl(url, function (p) { if (onStatus) onStatus('loading', p); });
+      var model;
+      try { model = await Vosk.createModel(src); }
+      catch (e) { if (src !== url) model = await Vosk.createModel(url); else throw e; }
+      if (onStatus) onStatus('ready');
+      return model;
+    })();
+    models[lang].catch(function () { delete models[lang]; });
     return models[lang];
   }
 
   function start(lang, opts) {
-    if (recording) return;
+    if (recording || starting) return;
+    starting = true;
     cb = opts || {}; acc = ''; lastPartial = '';
     ensureModel(lang, cb.onStatus).then(function (model) {
       return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) {
-        stream = s; recording = true;
+        stream = s; recording = true; starting = false;
         var AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC();
         recognizer = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([GRAMMAR[lang] || GRAMMAR.de, '[unk]']));
-        recognizer.on('result', function (m) { if (m && m.result && m.result.text) acc += ' ' + m.result.text; });
+        // finales Ergebnis übernehmen und den (jetzt abgeschlossenen) Zwischenstand verwerfen
+        recognizer.on('result', function (m) { if (m && m.result && m.result.text) acc += ' ' + m.result.text; lastPartial = ''; });
         recognizer.on('partialresult', function (m) { if (m && m.result) lastPartial = m.result.partial || ''; });
         source = audioCtx.createMediaStreamSource(s);
         proc = audioCtx.createScriptProcessor(4096, 1, 1);
@@ -117,7 +134,7 @@
         source.connect(proc); proc.connect(audioCtx.destination);
         if (cb.onStatus) cb.onStatus('listening');
       });
-    }).catch(function (e) { recording = false; if (cb.onStatus) cb.onStatus('error', e); });
+    }).catch(function (e) { recording = false; starting = false; if (cb.onStatus) cb.onStatus('error', e); });
   }
 
   function stop() {
@@ -126,7 +143,10 @@
     try { if (proc) { proc.disconnect(); proc.onaudioprocess = null; } if (source) source.disconnect(); } catch (e) { /* ignore */ }
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) { /* ignore */ } }
-    var raw = (acc.trim() || lastPartial || '');
+    if (recognizer && typeof recognizer.remove === 'function') { try { recognizer.remove(); } catch (e) { /* ignore */ } }
+    recognizer = null;
+    // abgeschlossene Ergebnisse + noch offener Zwischenstand (letzte Phrase vor dem Stopp)
+    var raw = (acc + ' ' + lastPartial).trim();
     var text = normalize(snap(raw));
     if (cb.onStatus) cb.onStatus('done');
     if (text && cb.onResult) cb.onResult(text);

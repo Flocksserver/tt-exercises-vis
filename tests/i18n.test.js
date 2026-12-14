@@ -49,3 +49,21 @@ test('Marker und Beispielnamen je Sprache', () => {
   assert.equal(i.marker('frei'), 'frei');
   assert.ok(i.exampleName(0).length > 0);
 });
+
+test('tech(): EN übersetzt auch deutsche Schlagwörter, DE bleibt unverändert', () => {
+  const en = loadI18n('en');
+  assert.equal(en.tech('VH-Schupf'), 'FH-push');
+  assert.equal(en.tech('VH-Aufschlag'), 'FH-serve');
+  assert.equal(en.tech('Schupf'), 'push');
+  assert.equal(en.tech('Ballonabwehr'), 'lob');
+  assert.equal(en.tech('RHK/RHT'), 'BHC/BHT');
+  assert.equal(en.tech('Block'), 'Block');
+  const de = loadI18n('de');
+  assert.equal(de.tech('VH-Schupf'), 'VH-Schupf');
+});
+
+test('EN-Texte ohne deutsche Anführungszeichen und ohne deutsche Begriffe in Beispielnamen', () => {
+  const en = loadI18n('en');
+  ['noTech', 'badTech', 'badFrom', 'badTarget'].forEach((c) => assert.ok(!/[„“]/.test(en.error(c, 'x').replace(/“x”|“FHT”|“\/”/g, '')), c));
+  for (let i = 0; i < 9; i++) assert.ok(!/Mitte|„aus“/.test(en.exampleName(i)), en.exampleName(i));
+});
