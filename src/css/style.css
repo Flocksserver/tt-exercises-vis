@@ -44,8 +44,6 @@ body {
   cursor: pointer;
   opacity: .65;
   transition: opacity .12s, background .12s, border-color .12s;
-}
-.lang-switch button {
   display: inline-flex; align-items: center; justify-content: center;   /* Flagge mittig */
   min-width: 30px; min-height: 26px;
 }
@@ -116,7 +114,7 @@ code {
   width: 100%;
   min-width: 180px;
   padding: 8px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid #79808a;   /* ≥3:1 Kontrast (WCAG 1.4.11) */
   border-radius: 8px;
   font-size: .95rem;
   font-family: inherit;
@@ -153,21 +151,21 @@ code {
 .seq-field { display: block; margin: 10px 0; }
 .seq-label { display: block; font-size: .9rem; color: var(--ink); margin-bottom: 4px; }
 .seq-input {
-  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line);
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #79808a;   /* ≥3:1 Kontrast */
   border-radius: 8px; font-family: inherit; font-size: .95rem; resize: vertical; line-height: 1.5;
 }
 .seq-input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(10,125,60,.15); }
 /* Balleimer im Sequenz-Modus: Spieler-B-Feld ausblenden (B fällt weg) */
 #panel-sequence.hide-b .seq-field-b { display: none; }
 
-/* Spracheingabe (Experiment) */
+/* Spracheingabe (experimentell) */
 .voice-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
 .btn-voice.recording { background: var(--b); color: #fff; border-color: var(--b); }
 .voice-status { font-size: .85rem; color: var(--muted); }
 .badge-exp {
   font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--green-dark); background: rgba(0, 122, 61, .1);
-  border: 1px solid rgba(0, 122, 61, .3); border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+  color: var(--green-dark); background: rgba(10, 125, 60, .1);
+  border: 1px solid rgba(10, 125, 60, .3); border-radius: 999px; padding: 2px 8px; white-space: nowrap;
 }
 
 /* Mitmachen & Feedback */
@@ -175,8 +173,6 @@ code {
 .feedback-list li { line-height: 1.5; }
 .feedback-list a, #feedback-title ~ p a { color: var(--green-dark); font-weight: 600; }
 
-/* A11y: Formularfeld-Rahmen mit ≥3:1 Kontrast (WCAG 1.4.11) */
-.cell-input, .seq-input { border-color: #79808a; }
 /* A11y: deutlich sichtbarer Tastatur-Fokus auf allen Bedienelementen (WCAG 2.4.7) */
 .btn:focus-visible, .btn-chip:focus-visible, .btn-icon:focus-visible,
 .mode-tab:focus-visible, [data-lang-btn]:focus-visible {

@@ -75,3 +75,10 @@ test('defaultReply: abgestimmte Tabelle', () => {
   assert.deepEqual(R.defaultReply('VHT', { pos: 'MitteRH', depth: 'kurz' }).from, { pos: 'MitteRH', depth: 'kurz' });
   assert.equal(R.defaultReply('VHT', { pos: 'MitteRH', depth: 'kurz' }).technik, 'RHB');
 });
+
+test('classify: Schuss (S) und englisches Counter (C)', () => {
+  assert.deepEqual(R.classify('RHS'), { hand: 'RH', family: 'schuss' });
+  assert.deepEqual(R.classify('BHC'), { hand: 'RH', family: 'konter' });
+  assert.equal(R.defaultReply('RHS', 'RH').technik, 'RHB');   // Schuss -> Block
+  assert.equal(R.defaultReply('FHC', 'VH').technik, 'VHK');   // Counter -> Konter
+});

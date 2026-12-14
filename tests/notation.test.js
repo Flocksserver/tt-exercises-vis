@@ -392,3 +392,11 @@ test('labelFor', () => {
   assert.equal(TTV.notation.labelFor(P('kurzer Aufschlag in RH')), 'kurz Aufschlag');
   assert.equal(TTV.notation.labelFor(P('Block unregelmäßig')), 'Block ·unr');
 });
+
+test('ausgeschriebene Seite als Technik -> Kürzel (einheitliches Label)', () => {
+  assert.equal(P('vorhand aus vorhand').technik, 'VH');
+  assert.equal(P('Rückhand in RH').technik, 'RH');
+  assert.equal(P('backhand to BH').technik, 'RH');
+  assert.equal(P('vh in Mitte').technik, 'VH');
+  assert.equal(P('VHT aus VH').technik, 'VHT');   // Kürzel bleiben wie getippt
+});

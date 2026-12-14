@@ -48,3 +48,16 @@ test('isSupported ist ohne Browser-APIs false (kein Crash beim Laden)', () => {
   assert.equal(typeof V.isSupported, 'function');
   assert.equal(V.isSupported(), false);
 });
+
+test('Grammatik: jedes erlaubte Wort übersteht snap unverändert (inkl. aus/in/oder/bis)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'voice.js'), 'utf8');
+  const grammar = src.slice(src.indexOf('var GRAMMAR = {'), src.indexOf('};', src.indexOf('var GRAMMAR = {')));
+  const words = [...grammar.matchAll(/^\s+(de|en): '([^']+)'/gm)].flatMap((m) => m[2].split(' '));
+  assert.ok(words.includes('aus') && words.includes('oder') && words.includes('from') && words.includes('to'));
+  words.forEach((w) => assert.equal(V.snap(w), w, w));
+});
+
+test('snap: kurze Wörter rasten nicht unscharf ein („hand“ wird nicht zu „and“)', () => {
+  assert.equal(V.snap('hand'), '');
+  assert.equal(V.normalize(V.snap('Vorhand Topspin aus Vorhand in Mitte')), 'vorhand topspin aus vorhand in mitte');
+});

@@ -55,6 +55,7 @@
         '<li>Gestrichelt = Alternative (<code>oder</code>) bzw. Zuspiel.</li>' +
         '<li>Schattierte Fläche = Bereich (<code>bis</code>), <code>ganzer Tisch</code> oder <code>unregelmäßig</code>.</li>' +
         '<li>Tiefe am Tisch: Netz = <b>kurz</b>, Mitte = <b>halblang</b>, Grundlinie = <b>lang</b>.</li></ul>',
+      exportFail: 'PNG-Export fehlgeschlagen. Bitte versuche den SVG-Export.',
       voiceBtn: 'Diktieren',
       voiceExp: 'experimentell',
       voiceLoading: 'Sprachmodell lädt…',
@@ -75,8 +76,7 @@
         noTech: 'Es fehlt die Technik (z. B. „VHT“).',
         badTech: 'Ungültige Technik „{0}“ (ein Wort, „/“ für Varianten erlaubt).',
         badFrom: 'Ungültige Start-Position „{0}“. Erlaubt: VH, RH, Mitte …',
-        badTarget: 'Ungültiges Ziel „{0}“. Erlaubt: VH, RH, Mitte, ganzer Tisch …',
-        noTarget: 'Es fehlt das Ziel: „… in VH“, eine Richtung („diagonal“/„parallel“) oder „unregelmäßig“.'
+        badTarget: 'Ungültiges Ziel „{0}“. Erlaubt: VH, RH, Mitte, ganzer Tisch …'
       },
       errorSuffix: ' — meinten Sie „{0}“?',
       examples: ['RH-Konter (endlos)', 'Block-Wechsel (Beinarbeit)', 'Diagonal & Parallel', 'Ohne „aus“ (Ballverlauf)', 'VH-Beinarbeit (Mitte↔VH)', 'Kurzes Spiel → Eröffnung', 'Wechselpunkt & ganzer Tisch', 'Variabel & Wiederholung', 'Balleimer (Zuspiel)']
@@ -110,12 +110,12 @@
       legBasics: '<h3>Basic pattern</h3>' +
         '<p class="syntax"><code>[N&nbsp;times] <b>TECHNIQUE</b> [direction] [from [depth] <b>POS</b>] to [depth] <b>TARGET</b></code></p>' +
         '<ul class="legend-list">' +
-        '<li><b>TECHNIQUE</b> – one word; variants with „/“ (<code>FHC/FHT</code>). Also <code>serve</code>, <code>push</code>, <code>block</code>, <code>flip</code>.</li>' +
+        '<li><b>TECHNIQUE</b> – one word; variants with “/” (<code>FHC/FHT</code>). Also <code>serve</code>, <code>push</code>, <code>block</code>, <code>flip</code>.</li>' +
         '<li><b>POSITION</b> – <code>FH</code> (forehand), <code>BH</code> (backhand), <code>wide FH/BH</code> (further out), <code>middle</code>, <code>middle FH/BH</code>, <code>whole table</code>, <code>half table FH/BH</code>.</li>' +
         '<li><code>to</code> = target (also <code>in</code>), <code>from</code> = origin (optional).</li>' +
         '<li><code>free</code> ends, <code>endless</code> = continuous drill.</li></ul>',
       legExt: '<h3>Extensions</h3><ul class="legend-list">' +
-        '<li><b>Without „from“:</b> target only (<code>FHC/FHT to BH</code>); origin = playing hand (FH/BH) or last ball.</li>' +
+        '<li><b>Without “from”:</b> target only (<code>FHC/FHT to BH</code>); origin = playing hand (FH/BH) or last ball.</li>' +
         '<li><b>No target &amp; direction:</b> defaults to <code>diagonal</code> from the playing hand (<code>FHT</code> = <code>FHT from FH diagonal</code>).</li>' +
         '<li><b>Direction:</b> <code>diagonal</code> / <code>parallel</code> – target is derived.</li>' +
         '<li><b>Depth:</b> <code>short</code> / <code>half-long</code> / <code>long</code>, e.g. <code>to short middle</code>.</li>' +
@@ -128,6 +128,7 @@
         '<li>Dashed = alternative (<code>or</code>) or feed.</li>' +
         '<li>Shaded area = range (<code>through</code>), <code>whole table</code> or <code>irregular</code>.</li>' +
         '<li>Depth on the table: net = <b>short</b>, middle = <b>half-long</b>, baseline = <b>long</b>.</li></ul>',
+      exportFail: 'PNG export failed. Please try the SVG export.',
       voiceBtn: 'Dictate',
       voiceExp: 'experimental',
       voiceLoading: 'Loading speech model…',
@@ -145,14 +146,13 @@
       depth: { kurz: 'short', halblang: 'half-long', lang: 'long' },
       aria: { playerA: 'Player A', playerB: 'Player B', removeRow: 'Remove row {0}', langDe: 'Switch to German', langEn: 'Switch to English' },
       errors: {
-        noTech: 'Technique is missing (e.g. „FHT“).',
-        badTech: 'Invalid technique „{0}“ (one word, „/“ for variants).',
-        badFrom: 'Invalid start position „{0}“. Allowed: FH, BH, middle …',
-        badTarget: 'Invalid target „{0}“. Allowed: FH, BH, middle, whole table …',
-        noTarget: 'Target missing: „… to BH“, a direction („diagonal“/„parallel“) or „irregular“.'
+        noTech: 'Technique is missing (e.g. “FHT”).',
+        badTech: 'Invalid technique “{0}” (one word, “/” for variants).',
+        badFrom: 'Invalid start position “{0}”. Allowed: FH, BH, middle …',
+        badTarget: 'Invalid target “{0}”. Allowed: FH, BH, middle, whole table …'
       },
-      errorSuffix: ' — did you mean „{0}“?',
-      examples: ['BH counter (endless)', 'Block switch (footwork)', 'Diagonal & parallel', 'Without „aus“ (ball path)', 'FH footwork (Mitte↔VH)', 'Short game → opening', 'Crossover & whole table', 'Variable & repetition', 'Ball feeder (multiball)']
+      errorSuffix: ' — did you mean “{0}”?',
+      examples: ['BH counter (endless)', 'Block switch (footwork)', 'Diagonal & parallel', 'Without “from” (ball path)', 'FH footwork (middle↔FH)', 'Short game → opening', 'Crossover & whole table', 'Variable & repetition', 'Ball feeder (multiball)']
     }
   };
 
@@ -175,11 +175,14 @@
   }
   function marker(kind) { return (DICT[lang].marker || DICT.de.marker)[kind]; }
   function depthWord(d) { return (DICT[lang].depth || DICT.de.depth)[d] || d; }
-  // Technik-Kürzel an die UI-Sprache anpassen (EN: VH->FH, RH->BH, Konter K->Counter C).
+  // Technik-Kürzel an die UI-Sprache anpassen (EN: VH->FH, RH->BH, Konter K->Counter C,
+  // deutsche Schlagwörter -> englisch, z. B. „VH-Schupf“ -> „FH-push“, „Ballonabwehr“ -> „lob“).
+  var TECH_EN = { schupf: 'push', aufschlag: 'serve', konter: 'counter', ballonabwehr: 'lob', 'rückschlag': 'return', schuss: 'smash' };
   function tech(t) {
     if (lang !== 'en' || t == null) return t;
     return String(t).split('/').map(function (v) {
-      return v.replace(/^VH/, 'FH').replace(/^RH/, 'BH').replace(/^(FH|BH)(.*)K$/, '$1$2C');
+      v = v.replace(/^VH/, 'FH').replace(/^RH/, 'BH').replace(/^(FH|BH)(.*)K$/, '$1$2C');
+      return v.replace(/(^|-)([A-Za-zÄÖÜäöüß]+)$/, function (m, pre, w) { var e = TECH_EN[w.toLowerCase()]; return e ? pre + e : m; });
     }).join('/');
   }
   function aria(key, arg) { return fmt((DICT[lang].aria || DICT.de.aria)[key] || key, arg); }

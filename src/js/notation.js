@@ -186,8 +186,7 @@
     noTech: 'Es fehlt die Technik (z. B. „VHT“).',
     badTech: 'Ungültige Technik „{0}“ (ein Wort, „/“ für Varianten erlaubt).',
     badFrom: 'Ungültige Start-Position „{0}“. Erlaubt: VH, RH, Mitte …',
-    badTarget: 'Ungültiges Ziel „{0}“. Erlaubt: VH, RH, Mitte, ganzer Tisch …',
-    noTarget: 'Es fehlt das Ziel: „… in VH“, eine Richtung („diagonal“/„parallel“) oder „unregelmäßig“.'
+    badTarget: 'Ungültiges Ziel „{0}“. Erlaubt: VH, RH, Mitte, ganzer Tisch …'
   };
   function fail(code, arg, suggestion) {
     var msg = (MSG_DE[code] || code).replace('{0}', arg != null ? arg : '');
@@ -478,6 +477,9 @@
     if (!TECHNIK.test(technik)) {
       return fail('badTech', technik);
     }
+    // ausgeschriebene Seite als Technik („vorhand aus vorhand“) -> Kürzel VH/RH (einheitliches Label)
+    var sideTech = sideOf(technik);
+    if (sideTech) technik = technik.length > 2 ? (sideTech === 'vh' ? 'VH' : 'RH') : technik.toUpperCase();
     var i = 1;
 
     // 2b) Technik-Alternativen mit „oder“ (VHT oder RHT) -> wie „VHT/RHT“
@@ -631,6 +633,9 @@
     parseCell: parseCell,
     validateCell: validateCell,
     labelFor: labelFor,
-    normalize: normalizeCell
+    normalize: normalizeCell,
+    // für die Sequenz-Zerlegung (sequence.js): Position ab Token i lesen ({pos,n}|null), Tiefe erkennen
+    positionAt: readPosition,
+    depthOf: depthOf
   };
 })(window.TTV = window.TTV || {});

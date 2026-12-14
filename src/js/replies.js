@@ -1,12 +1,12 @@
 /*
  * replies.js — Default-Antworten des Gegners (Wissensbasis, reine Daten/Funktionen).
  *
- * Vorbereitung für die Sequenz-Schreibweise: dort wird nur Spieler A getippt und Spieler B
- * automatisch abgeleitet. Ablage & Richtung von B kommen aus dem Ballverlauf (resolver.js) +
+ * Genutzt im Sequenz-Modus: dort wird nur Spieler A getippt und Spieler B automatisch
+ * abgeleitet. Ablage & Richtung von B kommen aus dem Ballverlauf (resolver.js) +
  * Default-Diagonal; HIER liegt nur, welche TECHNIK B per Default auf A's Technik spielt.
  *
  * Datengetrieben: neue/justierte Regel = eine Zeile in REPLY_DEFAULTS. Kein DOM, keine
- * Abhängigkeit zu anderen Modulen. Noch NICHT in die UI verdrahtet.
+ * Abhängigkeit zu anderen Modulen.
  *
  *   classify(technik)            -> { hand:'VH'|'RH'|null, family:string|null }
  *   handForLanding(pos)          -> 'VH' | 'RH'              (Mitte -> VH, abgestimmt)
@@ -23,13 +23,14 @@
     block: 'topspin',     // Block   -> Topspin (wieder eröffnen)
     schupf: 'schupf',     // Schupf  -> Schupf (Schupf-Rally)
     flip: 'block',        // Flip    -> Block
+    schuss: 'block',      // Schuss (z. B. RHS mit kurzer Noppe) -> Block
     lob: 'topspin',       // Ballonabwehr -> Topspin/Angriff (vorläufig)
     aufschlag: null,      // Aufschlag    -> kein Default (B offen)
     rueckschlag: null     // Rückschlag   -> kein Default (vorläufig)
   };
 
   // Abbrev-Familien -> Suffixbuchstabe; Wort-Familien -> ausgeschriebenes Wort.
-  var SUFFIX = { topspin: 'T', konter: 'K', block: 'B', flip: 'F' };
+  var SUFFIX = { topspin: 'T', konter: 'K', block: 'B', flip: 'F', schuss: 'S' };
   var WORD = { schupf: 'Schupf', lob: 'Ballonabwehr' };
 
   function lc(s) { return String(s == null ? '' : s).toLowerCase(); }
@@ -53,15 +54,16 @@
     else if (/konter|counter/.test(low)) family = 'konter';
     else if (/schupf|schub|push/.test(low)) family = 'schupf';
     else if (/flip|flick/.test(low)) family = 'flip';
+    else if (/schuss|smash/.test(low)) family = 'schuss';
     else if (/block/.test(low)) family = 'block';
     else if (/ballonabwehr|lob/.test(low)) family = 'lob';
     else if (/aufschlag|serve/.test(low) || /^(as|us|s[üu]s)$/.test(low)) family = 'aufschlag';
     else if (/r[üu]ckschlag|return/.test(low) || /^rs$/.test(low)) family = 'rueckschlag';
     else if (/^(vh|fh|rh|bh|vorhand|forehand|r[üu]ckhand|backhand)$/.test(low)) family = 'topspin';   // bloße Seite = Grundschlag -> Gegner blockt
     else {
-      // … sonst Abbrev-Suffix: VH/RH/FH/BH + T|K|B|F
-      var m = low.match(/^(?:vh|fh|rh|bh)([tkbf])$/);
-      if (m) { var s = m[1]; family = s === 't' ? 'topspin' : s === 'k' ? 'konter' : s === 'b' ? 'block' : 'flip'; }
+      // … sonst Abbrev-Suffix: VH/RH/FH/BH + T|K|C|B|F|S (C = counter, S = Schuss/smash)
+      var m = low.match(/^(?:vh|fh|rh|bh)([tkcbfs])$/);
+      if (m) family = { t: 'topspin', k: 'konter', c: 'konter', b: 'block', f: 'flip', s: 'schuss' }[m[1]];
     }
     return { hand: hand, family: family };
   }

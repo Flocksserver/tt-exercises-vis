@@ -55,7 +55,9 @@ ZIEL     = POSITION [oder [Tiefe] POSITION] …   |   POSITION bis POSITION
 - **Ziel & Richtung sind ebenfalls optional** — ein bloßes `VHT` gilt als **diagonal aus der Schlaghand** (also `VHT` ≡ `VHT aus VH diagonal`); der Ursprung folgt weiter dem Ballverlauf, wenn bekannt.
 - **Bruchzonen** — `Block in 2/3 VH`, `¾ VH-Tisch`: schattiertes Band über den Bruchteil zur Seite hin.
 - **`Frei`** beendet die Rally, **`endlos`** = Dauerübung.
-- Viele Kurzformen und Synonyme werden ebenfalls erkannt.
+- **Zweisprachige Notation.** Deutsche **und** englische Schlüsselwörter sind austauschbar —
+  `VH/RH` oder `FH/BH`, `aus/from`, `in/to`, `oder/or`, `bis/through`, `mal/times`,
+  `ganzer Tisch / whole table` … Viele Kurzformen und Synonyme werden ebenfalls erkannt.
 
 ### Beispiele
 
@@ -96,7 +98,8 @@ Abhängigkeitsfreie Unit-Tests mit Node (winziges DOM-Stub für den Renderer):
 npm test          # oder: node --test tests/*.test.js
 ```
 
-Abgedeckt: Notation-Parser, Geometrie, Resolver (Ballverlauf-Kette), Renderer und i18n.
+Abgedeckt: Notation-Parser, Geometrie, Resolver (Ballverlauf-Kette), Default-Antworten,
+Sequenz-Zerlegung, Renderer, Beispiele, Sprach-Nachbearbeitung und i18n.
 
 ## Projektstruktur
 
@@ -109,8 +112,12 @@ src/
     ├── notation.js     Parser & Validator (Grammatik + Synonyme im LEXICON)
     ├── geometry.js     Tisch- und Positions-Koordinaten (Tiefen + Zonen)
     ├── resolver.js     Ballverlauf-Kette + Richtungs-Ableitung
+    ├── replies.js      Default-Antworten des Gegners (Topspin→Block, Konter→Konter …)
+    ├── sequence.js     Sequenz-Eingabe: Zerlegung, Beinarbeit, Wiederholungen (ohne DOM)
     ├── renderer.js     SVG-Zeichnung (Tisch, Pfeile, Zonen, Balleimer, Labels)
     ├── export.js       PNG-/SVG-Export
+    ├── examples.js     Standard-Übung + Beispielkatalog (DE/EN)
+    ├── voice.js        On-device-Diktat (Vosk, lädt erst beim ersten Klick)
     └── app.js          UI, Live-Validierung, Auto-Render
 tests/                  Node-Testsuite
 ```

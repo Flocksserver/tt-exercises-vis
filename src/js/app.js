@@ -27,184 +27,17 @@
     renderTimer = setTimeout(renderNow, 180);
   }
 
-  // --- Sequenz-Modus ----------------------------------------------------
-
-  // Sequenz-Text in einzelne Schläge zerlegen. Trenner: Zeile, Komma, Semikolon, „->“,
-  // „ - “ (Bindestrich mit Leerzeichen) und „|“. (Bare „-“ NICHT, sonst bräche „VH-Mitte“,
-  // „2-3“, „US-Aufschlag“; „→“ zusätzlich erlaubt, ist aber nicht tippbar.)
-  function splitSeq(text) {
-    return String(text || '').split(/\r?\n|[,;|]|->|→|\s-\s|\s+(?:und|and)\s+/i).map(function (s) { return s.trim(); }).filter(Boolean);
-  }
+  // --- Sequenz-Modus (Zerlegung & Zyklen in sequence.js) -----------------
 
   // Standard-Sequenz aus examples.js (authentische CampMappe-Übung), je Sprache.
   function defaultSeqText() {
     return (isEn() && TTV.examples.DEFAULT_SEQ_EN) ? TTV.examples.DEFAULT_SEQ_EN : TTV.examples.DEFAULT_SEQ;
   }
 
-  // Ist das Token eine reine (Einwort-)Position? (z. B. VH, Mitte, RH, MitteVH …)
-  var _barePos = {};
-  function barePos(tok) {
-    if (Object.prototype.hasOwnProperty.call(_barePos, tok)) return _barePos[tok];
-    var r = TTV.notation.parseCell('Zz in ' + tok);
-    var ok = r.type === 'stroke' && r.target && r.target.kind === 'positions' && r.target.list.length === 1;
-    return (_barePos[tok] = ok ? r.target.list[0].pos : null);
-  }
-
-  // Ein Sequenz-Element zu (ggf. mehreren) Schlägen expandieren.
-  // Reine Positionsfolge „VH Mitte RH" -> je Position ein Schlag: Vorhand aus VH/Mitte (Mitte =
-  // umlaufen), Rückhand aus RH, jeweils diagonal auf die Schlaghand-Seite. Sonst: ein normaler Schlag.
-  // Beginnt hier ein neuer Schlag? (Technik-Token: Kürzel VH/RH/FH/BH[+T/K/B/F], „VH-…"/Slash,
-  // ausgeschriebene Seite oder bekannte Schlagart). Positionen/Keywords sind KEIN Technik-Start.
-  function isTechnikStart(tok) {
-    var w = String(tok).toLowerCase();
-    return /^(vh|rh|fh|bh)([tkbf])?$/.test(w) || /^(vh|rh|fh|bh)[-\/]/.test(w) ||
-      /^(vorhand|forehand|r[üu]ckhand|backhand)$/.test(w) ||
-      /^(topspin|block|konter|counter|schupf|schub|push|flip|flick|aufschlag|serve|er[öo]ffnung|ballonabwehr|lob|r[üu]ckschlag)$/.test(w);
-  }
-  var SLOT_OPENER = /^(aus|from|in|auf|über|ueber|to|into|on|over|oder|or|bis|through|thru|der|of)$/i;
-  // Mehrere Schläge in einem Element ohne Trenner zerlegen: ein Technik-Token nach einem bereits
-  // begonnenen Schlag (und NICHT in einem Positions-Slot nach aus/in/oder …) startet einen neuen.
-  function splitStrokes(text) {
-    var toks = String(text || '').split(/\s+/).filter(Boolean);
-    var strokes = [], cur = [], curTech = false, prev = '';
-    for (var i = 0; i < toks.length; i++) {
-      var tok = toks[i], isTech = isTechnikStart(tok), opener = SLOT_OPENER.test(prev);
-      if (cur.length && curTech && isTech && !opener) { strokes.push(cur.join(' ')); cur = []; curTech = false; }
-      cur.push(tok);
-      if (isTech && !SLOT_OPENER.test(prev)) curTech = true;
-      prev = tok;
-    }
-    if (cur.length) strokes.push(cur.join(' '));
-    return strokes;
-  }
-
-  function expandItem(itemText) {
-    // „dann/danach/then" sind nur Bindewörter (z. B. „… dann frei") -> entfernen.
-    var t = itemText.trim().replace(/^\s*(dann|danach|then)\s+/i, '');
-    if (/^(frei|free|endlos|endless)$/i.test(t)) return [TTV.notation.parseCell(t)];   // alleinstehender Marker
-    var all = t.split(/\s+/).filter(Boolean).filter(function (x) { return !/^(dann|danach|then)$/i.test(x); });
-    // abschließendes „frei/free" gehört zum LETZTEN Schlag (der ist offen)
-    var openLast = all.length > 1 && /^(frei|free)$/i.test(all[all.length - 1]);
-    var posToks = openLast ? all.slice(0, -1) : all;
-    // reine Positionsfolge (Beinarbeit) -> je Position ein Schlag
-    if (posToks.length && posToks.every(function (x) { return barePos(x); })) {
-      return posToks.map(function (tok, idx) {
-        var hand = TTV.replies.handForLanding(barePos(tok));
-        var last = idx === posToks.length - 1;
-        var text = (last && openLast) ? (hand + 'T aus ' + tok + ' frei') : (hand + 'T aus ' + tok + ' in ' + hand);
-        return TTV.notation.parseCell(text);
-      });
-    }
-    // sonst: mehrere Schläge ohne Trenner automatisch an Technik-Grenzen zerlegen
-    var norm = (TTV.notation.normalize ? TTV.notation.normalize(all.join(' ')) : all.join(' '));
-    var subs = splitStrokes(norm);
-    return subs.map(function (s) { return TTV.notation.parseCell(s); });
-  }
-
-  function buildSequenceRows() {
-    var aRaw = dom.seqA.value, bRaw = dom.seqB.value, aItems, bItems;
-    if (/\n/.test(aRaw) || /\n/.test(bRaw)) {
-      // mehrzeilig: ein Element je Zeile, B Zeile-für-Zeile (leere B-Zeile = Auto-Antwort)
-      aItems = aRaw.split(/\r?\n/); bItems = bRaw.split(/\r?\n/);
-    } else {
-      // einzeilig: Komma / „->“ / „ - “ als Trenner (kein Zeilen-Override)
-      aItems = splitSeq(aRaw); bItems = splitSeq(bRaw);
-    }
-    var rows = [], groups = [];
-    aItems.forEach(function (aTxt, i) {
-      aTxt = String(aTxt).trim();
-      if (!aTxt) return;
-      // optionaler Gruppen-Wiederholungsfaktor: „2x VH Mitte RH" / „2 mal …" / „(2x) …"
-      var gm = aTxt.match(/^\(?\s*(\d+(?:-\d+)?)\s*(?:x|mal|times)\s*\)?\s+(.+)$/i);
-      var repeat = gm ? gm[1] : null;
-      var expanded = expandItem(gm ? gm[2] : aTxt);          // 1..n Schläge
-      if (repeat && expanded.length <= 1) { repeat = null; expanded = expandItem(aTxt); } // Einzelschlag -> Parser-Repeat
-      var bTxt = String(bItems[i] || '').trim();
-      var start = rows.length;
-      expanded.forEach(function (pa) {
-        // B-Override nur bei Einzelschlag-Elementen; expandierte Folgen bekommen Auto-Antwort
-        var pb = (expanded.length === 1 && bTxt) ? TTV.notation.parseCell(bTxt) : { type: 'empty' };
-        if (pa.type === 'empty' && pb.type === 'empty') return;
-        rows.push({ a: pa, b: pb });
-      });
-      // wiederholte Gruppe -> Zyklus einmal zeichnen + „×N"-Klammer
-      if (repeat && rows.length - start > 1) groups.push({ start: start, len: rows.length - start, repeat: repeat });
-    });
-
-    // Auto-Erkennung: ist die GANZE Folge N-mal derselbe Zyklus, einmal zeichnen + „×N".
-    // Endet die Folge mit einem FREIEN Ball (Loop-Auflösung), NICHT zusammenfassen – dann
-    // werden alle Ballwege gezeichnet und der letzte Ball ist frei (ganzer Tisch).
-    var lastA = rows.length ? rows[rows.length - 1].a : null;
-    var endsFree = lastA && (lastA.openEnd || lastA.type === 'frei');
-    if (!groups.length && !endsFree) {
-      var cyc = detectCycle(rows);
-      if (cyc) groups = [{ start: 0, len: (rows = rows.slice(0, cyc.base)).length, repeat: String(cyc.reps) }];
-      else rows = splitTransitions(rows);   // Wiederholung mit Ursprungswechsel -> Loop + Übergang
-    }
-    return { rows: rows, groups: groups };
-  }
-
-  // Schlag-Signatur (Technik/Ursprung/Richtung/Regel/Ziel) – „frei"-Schläge nur über Technik+Ursprung
-  // vergleichen (deren Ziel ist offen), damit ein abschließender freier Ball den Zyklus nicht bricht.
-  function aSig(a) {
-    var t = a.target, tk = t ? (t.kind + ':' + ((t.list || []).map(function (x) { return x.pos; }).join(',')) + (t.range ? t.range.from + '>' + t.range.to : '') + (t.spec || '')) : '';
-    return [a.technik, a.from ? a.from.pos : '', (a.directions || []).join(','), a.regular || '', tk].join('|');
-  }
-  function aHand(a) { return a.technik + '|' + (a.from ? a.from.pos : ''); }
-  function sameCycleStroke(x, y) { return (x.openEnd || y.openEnd) ? aHand(x) === aHand(y) : aSig(x) === aSig(y); }
-  function originKey(a) { return a.from ? a.from.pos : ''; }
-
-  // Wiederholung mit Ursprungswechsel auflösen: gleiche aufeinanderfolgende Schläge zu einem
-  // „N×"-Loop-Tisch bündeln; wechselt danach der Ursprung, einen Übergangs-Tisch einfügen
-  // (B blockt dort zur nächsten Position statt zur eigenen). Beispiel: „2x aus VH" dann „2x aus
-  // Mitte" -> [2× VH (B→VH)] [Übergang VH→Mitte] [2× Mitte (B→Mitte)].
-  function splitTransitions(rows) {
-    var merged = [];
-    rows.forEach(function (r) {
-      var last = merged[merged.length - 1];
-      if (last && r.a && r.a.type === 'stroke' && last.a && last.a.type === 'stroke' &&
-          !last.a.openEnd && !r.a.openEnd && aSig(r.a) === aSig(last.a)) {
-        last.__n = (last.__n || 1) + 1;
-      } else { if (r.a && r.a.type === 'stroke') r.__n = 1; merged.push(r); }
-    });
-    merged.forEach(function (r) { if (r.__n > 1 && r.a && !r.a.repeat) r.a.repeat = String(r.__n); delete r.__n; });
-    var out = [];
-    for (var i = 0; i < merged.length; i++) {
-      var r = merged[i], nx = merged[i + 1]; out.push(r);
-      var rep = r.a && r.a.type === 'stroke' && r.a.repeat && /^\d+$/.test(String(r.a.repeat)) && +r.a.repeat > 1;
-      if (rep && nx && nx.a && nx.a.type === 'stroke' && originKey(r.a) !== originKey(nx.a)) {
-        var n = +r.a.repeat;
-        var tr = {}; for (var k in r.a) tr[k] = r.a[k]; tr.repeat = null;   // der N-te Ball = Übergang
-        r.a.repeat = (n - 1) > 1 ? String(n - 1) : null;                   // Loop zeigt einen weniger
-        out.push({ a: tr, b: { type: 'empty' } });
-      }
-    }
-    return out;
-  }
-  // Kleinste Periode p (mit n/p >= 2 gleichen Blöcken) finden; sonst null.
-  function detectCycle(rows) {
-    var n = rows.length;
-    if (n < 2) return null;
-    for (var p = 1; p <= n / 2; p++) {
-      if (n % p) continue;
-      var ok = true;
-      for (var i = p; i < n && ok; i++) {
-        var a = rows[i].a, b = rows[i % p].a;
-        if (!a || a.type !== 'stroke' || !b || b.type !== 'stroke' || !sameCycleStroke(a, b)) ok = false;
-      }
-      if (ok) return { base: p, reps: n / p };
-    }
-    return null;
-  }
-
+  // Fehleranzeige über DIESELBE Zerlegung wie das Rendering (kein stiller Fehler-Tisch).
   function validateSeq() {
-    var items = splitSeq(dom.seqA.value).concat(splitSeq(dom.seqB.value));
-    var bad = null;
-    for (var i = 0; i < items.length && !bad; i++) {
-      var r = TTV.notation.validateCell(items[i]);
-      if (!r.valid) bad = r;
-    }
-    dom.seqError.textContent = bad ? errText(bad) : '';
+    var r = TTV.sequence.validate(dom.seqA.value, dom.seqB.value);
+    dom.seqError.textContent = r.valid ? '' : errText(r);
   }
 
   function setMode(m) {
@@ -254,7 +87,7 @@
     if (mode === 'sequence') validateSeq();
     var seqMode = mode === 'sequence';
     var balleimer = seqMode ? dom.seqMultiball.checked : dom.multiball.checked;
-    var built = seqMode ? buildSequenceRows() : null;
+    var built = seqMode ? TTV.sequence.build(dom.seqA.value, dom.seqB.value) : null;
     var parsedRows = seqMode ? built.rows : buildParsedRows();
     dom.svgContainer.innerHTML = '';
     if (parsedRows.length === 0) { dom.svgContainer.appendChild(emptyHint()); return; }
