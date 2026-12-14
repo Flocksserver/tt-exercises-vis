@@ -5,7 +5,7 @@
  * Netz = waagerechte Linie in der Mitte (midY).
  *
  * Seitliche Lage (x) je Position – aus Sicht von A: VH = rechts, RH = links.
- *   VH · MitteVH · Mitte · MitteRH/Ellbogen · RH   (B spiegelverkehrt)
+ *   VHweit · VH · MitteVH · Mitte · MitteRH · RH · RHweit   (B spiegelverkehrt)
  * Tiefe (y, Abstand vom Netz): kurz (am Netz) · halblang (Mitte) · lang (Grundlinie)
  */
 (function (TTV) {
@@ -51,12 +51,6 @@
     };
   }
 
-  /**
-   * @param {object} t     Tisch aus table()
-   * @param {string} side  'A' (unten) | 'B' (oben)
-   * @param {string} pos   VH|RH|Mitte|MitteVH|MitteRH|Ellbogen
-   * @param {string} depth kurz|halblang|lang
-   */
   // Punkt aus roher seitlicher Lage (0 = ganz RH-Seite … 1 = ganz VH-Seite, Sicht A).
   // depth: Tiefen-Schlüssel (kurz/halblang/lang) ODER eine rohe Zahl (Anteil halbe Länge).
   function pointLx(t, side, lx, depth) {
@@ -71,6 +65,12 @@
 
   // „weit/tief" sitzt über die Ecke raus -> bei Standard-Tiefe etwas Richtung Netz ziehen.
   var WEIT_DEPTH = 0.80;   // statt lang (0.90): leicht netzwärts
+  /**
+   * @param {object} t     Tisch aus table()
+   * @param {string} side  'A' (unten) | 'B' (oben)
+   * @param {string} pos   Schlüssel aus LX_A (VH, MitteVH, Mitte, …); Unbekanntes -> Mitte
+   * @param {string} depth kurz|halblang|lang
+   */
   function point(t, side, pos, depth) {
     var lx = LX_A[pos];
     if (lx == null) lx = 0.5;

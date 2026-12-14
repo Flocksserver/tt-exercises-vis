@@ -55,7 +55,7 @@
       }, 'image/png');
     };
     img.onerror = function () {
-      alert('PNG-Export fehlgeschlagen. Bitte versuche den SVG-Export.');
+      alert(TTV.i18n ? TTV.i18n.t('exportFail') : 'PNG export failed. Please try the SVG export.');
     };
     img.src = svgUrl;
   }
