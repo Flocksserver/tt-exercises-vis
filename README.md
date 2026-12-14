@@ -20,8 +20,9 @@ No accounts, no install, no build step — a single static page that runs entire
   strokes (one per line, or separated by `->` / comma) and Player B is filled in automatically.
 - **Voice input (on‑device, experimental).** Dictate Player A’s sequence with the microphone — speech recognition
   runs **locally in your browser** (Vosk via WebAssembly, guided by a grammar of typical drill
-  phrases), no cloud, no API key. Optional; the model loads on first use, then works offline. The
-  library is pinned and integrity‑checked (SRI).
+  phrases), no cloud, no API key. Spoken abbreviations work too (“eff aitch tee from bee aitch” →
+  `FHT from BH`). Optional; the model loads on first use, then works offline. The library is
+  pinned and integrity‑checked (SRI).
 - **Plausibility hints.** If an explicit `from …` contradicts the ball path (the ball lands in BH,
   but the cell says `from middle`), the cell shows a soft hint — the diagram is still drawn.
 - **Understands real coaching shorthand.** The `from …` (origin) may be omitted — the origin is
