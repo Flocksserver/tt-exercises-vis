@@ -105,6 +105,7 @@
     return null;
   }
   function isEmptyCell(cell) { return !cell || cell.type === 'empty'; }
+  function samePlace(a, b) { return String(a).replace(/weit$/, '') === String(b).replace(/weit$/, ''); }
   // Ursprungs-Position einer (geparsten) A-Zelle (für B's Zuspiel-Ziel).
   function originOf(cell) {
     var v = (cell && cell.type === 'stroke') ? cell : (cell && cell.type === 'alternatives' ? cell.variants[0] : null);
@@ -178,7 +179,8 @@
 
       variants.forEach(function (pv, vi) {
         // Logik-Check nur bei eindeutigem, explizitem Ursprung (keine Alternativen)
-        if (!isAlt && pv.from && !pv.fromAlts && incoming && !incoming.variable && pv.from.pos !== incoming.pos) {
+        // („weite VH“ und „VH“ gelten als dieselbe Seite – „in weite VH … aus VH“ ist üblich.)
+        if (!isAlt && pv.from && !pv.fromAlts && incoming && !incoming.variable && samePlace(pv.from.pos, incoming.pos) === false) {
           issues.push({ row: rowIdx, player: player, technik: pv.technik, expected: incoming.pos, got: pv.from.pos });
         }
         var b = buildShot(pv, incoming, isAlt);

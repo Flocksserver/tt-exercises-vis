@@ -20,8 +20,12 @@ Kein Account, keine Installation, kein Build — eine einzige statische Seite, k
   **Sequenz** — die Schläge von Spieler A tippen (eine je Zeile, oder mit `->` / Komma getrennt),
   Spieler B wird automatisch ergänzt.
 - **Spracheingabe (on‑device, experimentell).** Spieler-A-Sequenz per Mikrofon diktieren — die Erkennung läuft
-  **lokal im Browser** (Vosk via WebAssembly, auf das Übungs-Vokabular beschränkt), keine Cloud,
-  kein API-Key. Optional; das Modell lädt beim ersten Klick und funktioniert danach offline.
+  **lokal im Browser** (Vosk via WebAssembly, geführt von einer Grammatik typischer Übungs-Sätze),
+  keine Cloud, kein API-Key. Optional; das Modell lädt beim ersten Klick und funktioniert danach
+  offline. Die Bibliothek ist versions-fixiert und per Integritäts-Hash (SRI) geprüft.
+- **Plausibilitäts-Hinweise.** Widerspricht ein explizites `aus …` dem Ballverlauf (der Ball kommt
+  in die RH, in der Zelle steht aber `aus Mitte`), zeigt die Zelle einen sanften Hinweis — gezeichnet
+  wird trotzdem.
 - **Versteht echte Coaching-Kurzform.** Das `aus …` (Ursprung) darf entfallen — der Ursprung wird
   aus der **Ballverlauf-Kette** (letzter Landepunkt) bzw. der Schlaghand abgeleitet.
 - **Reiche Notation:** Richtungen (`diagonal` / `parallel`), Tiefen (`kurz` / `halblang` / `lang`),
@@ -79,6 +83,9 @@ ZIEL     = POSITION [oder [Tiefe] POSITION] …   |   POSITION bis POSITION
 - Gestrichelt = Alternative (`oder`) bzw. Zuspiel.
 - Schattierte Fläche = Bereich (`bis`), `ganzer Tisch` oder `unregelmäßig`.
 - Tiefe am Tisch: Netz = kurz, Mitte = halblang, Grundlinie = lang.
+- Lange Übungen werden auf mehrere Zeilen umbrochen (bis zu 6 Tische je Zeile); eine
+  Wiederhol-Klammer (`×N`) läuft über den Umbruch weiter. Labels von Alternativen, die sich
+  überlappen würden, werden zusammengefasst (`VHT / VHB`).
 
 ## Lokal starten
 
@@ -99,7 +106,9 @@ npm test          # oder: node --test tests/*.test.js
 ```
 
 Abgedeckt: Notation-Parser, Geometrie, Resolver (Ballverlauf-Kette), Default-Antworten,
-Sequenz-Zerlegung, Renderer, Beispiele, Sprach-Nachbearbeitung und i18n.
+Sequenz-Zerlegung, Renderer (inkl. Zeilen-Umbruch, Label-Zusammenfassung), Beispiele,
+Sprach-Grammatik (gegen den Wortschatz des Sprachmodells geprüft) und -Nachbearbeitung,
+Plausibilitäts-Hinweise und i18n.
 
 ## Projektstruktur
 

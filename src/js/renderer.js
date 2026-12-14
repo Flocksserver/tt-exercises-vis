@@ -4,6 +4,8 @@
  * render(resolvedRows, opts) -> <svg>
  *   resolvedRows: Ausgabe von TTV.resolver.resolveSequence
  *   opts.multiball: boolean, opts.feeder: 'A'|'B' (Zuspieler im Multiball)
+ *   opts.repeatGroups: [{start,len,repeat}] („×N“-Klammern), opts.maxCols: Tische je Zeile
+ *   (Default geometry.MAX_COLS; längere Übungen werden umbrochen)
  */
 (function (TTV) {
   'use strict';
@@ -149,7 +151,40 @@
       });
     }
     var ly = S.player === 'A' ? (t.startY + t.length + 26) : (t.startY - 14);
-    svg.appendChild(label(S.fromPt.x, ly, S.label, { size: 20, fill: COLORS[S.colorKey] }));
+    return { x: S.fromPt.x, y: ly, text: S.label, colorKey: S.colorKey, player: S.player };
+  }
+
+  // Technik-Labels eines Tischs zeichnen. Labels desselben Spielers, die sich überlappen
+  // würden (Alternativen mit gleichem/nahem Ursprung, z. B. „VHT aus VH … oder VHB aus VH …“),
+  // werden zu EINEM Label „VHT / VHB“ zusammengefasst statt übereinander gedruckt.
+  var LABEL_CHAR_W = 12;   // grobe Breite je Zeichen bei 20px bold
+  function drawLabels(svg, t, specs) {
+    var byPlayer = {};
+    specs.forEach(function (L) { if (L && L.text) (byPlayer[L.player] = byPlayer[L.player] || []).push(L); });
+    Object.keys(byPlayer).forEach(function (pl) {
+      var list = byPlayer[pl].map(function (L) { return { x: L.x, y: L.y, texts: [L.text], xs: [L.x], colorKey: L.colorKey }; });
+      var merged = true;
+      while (merged) {
+        merged = false;
+        list.sort(function (a, b) { return a.x - b.x; });
+        for (var i = 0; i + 1 < list.length; i++) {
+          var a = list[i], b = list[i + 1];
+          var wa = a.texts.join(' / ').length * LABEL_CHAR_W, wb = b.texts.join(' / ').length * LABEL_CHAR_W;
+          if (b.x - a.x < (wa + wb) / 2 + 6) {
+            b.texts.forEach(function (tx) { if (a.texts.indexOf(tx) === -1) a.texts.push(tx); });
+            a.xs = a.xs.concat(b.xs);
+            a.x = a.xs.reduce(function (s, v) { return s + v; }, 0) / a.xs.length;
+            list.splice(i + 1, 1); merged = true; break;
+          }
+        }
+      }
+      list.forEach(function (L) {
+        // nicht über den Tisch hinaus ragen (sonst am Bildrand abgeschnitten)
+        var txt = L.texts.join(' / '), half = txt.length * LABEL_CHAR_W / 2;
+        var x = Math.max(t.startX + half - 16, Math.min(t.startX + t.width - half + 16, L.x));
+        svg.appendChild(label(x, L.y, txt, { size: 20, fill: COLORS[L.colorKey] }));
+      });
+    });
   }
 
   function drawMarker(svg, t, rs) {
@@ -171,15 +206,26 @@
     return out;
   }
 
-  // „×N"-Klammer über einer wiederholten Gruppe (im oberen Band gezeichnet).
-  function drawRepeatBadge(svg, grp, bandH) {
-    var t0 = geo.table(grp.start), t1 = geo.table(grp.start + grp.len - 1);
-    var x1 = t0.startX, x2 = t1.startX + t1.width, top = bandH - 12, bot = bandH - 6;
-    svg.appendChild(el('path', {
-      d: 'M' + x1 + ',' + bot + ' L' + x1 + ',' + top + ' L' + x2 + ',' + top + ' L' + x2 + ',' + bot,
-      fill: 'none', stroke: '#0a5c2c', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-    }));
-    svg.appendChild(label((x1 + x2) / 2, top - 3, '×' + grp.repeat, { size: 13, fill: '#0a5c2c' }));
+  // „×N"-Klammer über einer wiederholten Gruppe (im Band über der Tisch-Zeile). Bricht die
+  // Gruppe in die nächste Zeile um, wird die Klammer je Zeile gezeichnet – offen an der
+  // Umbruchstelle, „×N" nur am ersten Teil.
+  function drawRepeatBadge(svg, grp, bandH, gopts) {
+    var first = grp.start, last = grp.start + grp.len - 1, segStart = first;
+    for (var i = first; i <= last; i++) {
+      var ti = geo.table(i, gopts);
+      if (i === last || geo.table(i + 1, gopts).row !== ti.row) {
+        var t0 = geo.table(segStart, gopts);
+        var x1 = t0.startX, x2 = ti.startX + ti.width;
+        var top = ti.rowTop + bandH - 12, bot = ti.rowTop + bandH - 6;
+        var d = (segStart === first ? 'M' + x1 + ',' + bot + ' L' + x1 + ',' + top : 'M' + x1 + ',' + top) +
+          ' L' + x2 + ',' + top + (i === last ? ' L' + x2 + ',' + bot : '');
+        svg.appendChild(el('path', {
+          d: d, fill: 'none', stroke: '#0a5c2c', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        if (segStart === first) svg.appendChild(label((x1 + x2) / 2, top - 3, '×' + grp.repeat, { size: 13, fill: '#0a5c2c' }));
+        segStart = i + 1;
+      }
+    }
   }
 
   function render(rows, opts) {
@@ -187,10 +233,11 @@
     if (opts.multiball && !opts.feeder) opts.feeder = 'B';
 
     var n = Math.max(rows.length, 1);
-    var dim = geo.layout(n);
     var groups = (opts.repeatGroups && opts.repeatGroups.length) ? opts.repeatGroups : null;
     var bandH = groups ? 30 : 0;
-    var totalH = dim.height + bandH;
+    var gopts = { cols: geo.grid(n, opts.maxCols).cols, bandH: bandH };   // Raster (Umbruch)
+    var dim = geo.layout(n, gopts);
+    var totalH = dim.height;
 
     var svg = el('svg', { xmlns: SVGNS, width: dim.width, height: totalH, viewBox: '0 0 ' + dim.width + ' ' + totalH });
     svg.setAttribute('id', 'svg');
@@ -204,15 +251,13 @@
     var title = el('title'); title.textContent = alt; svg.appendChild(title);
 
     defineMarkers(svg);
-    if (groups) groups.forEach(function (grp) { drawRepeatBadge(svg, grp, bandH); });
+    if (groups) groups.forEach(function (grp) { drawRepeatBadge(svg, grp, bandH, gopts); });
 
-    // Inhalt (Tische/Pfeile) ggf. um die Band-Höhe nach unten verschieben.
     var g = el('g');
-    if (bandH) g.setAttribute('transform', 'translate(0,' + bandH + ')');
     svg.appendChild(g);
 
     for (var i = 0; i < rows.length; i++) {
-      var t = geo.table(i);
+      var t = geo.table(i, gopts);
       drawTable(g, t, opts);
       var a = rows[i].a, b = rows[i].b;
 
@@ -220,8 +265,9 @@
         // Balleimer: nur Spieler A. Das Zuspiel (gestrichelt) geht dorthin, wo A spielt.
         if (a && (a.kind === 'frei' || a.kind === 'endlos')) drawMarker(g, t, a);
         if (a && a.kind === 'stroke') {
-          a.shots.map(function (s) { return prep(t, s, a.player, opts); }).forEach(function (S) {
-            drawZoneAndLabel(g, t, S);
+          var mShots = a.shots.map(function (s) { return prep(t, s, a.player, opts); });
+          drawLabels(g, t, mShots.map(function (S) { return drawZoneAndLabel(g, t, S); }));
+          mShots.forEach(function (S) {
             S.fromPts.forEach(function (fp) {
               g.appendChild(arrowPath(geo.point(t, 'B', 'RH', 'halblang'), fp, 'feed', true));
               S.arrows.forEach(function (aa) { g.appendChild(arrowPath(fp, aa.toPt, S.colorKey, aa.dashed)); });
@@ -235,7 +281,7 @@
       if (b && (b.kind === 'frei' || b.kind === 'endlos')) drawMarker(g, t, b);
       var aShots = (a && a.kind === 'stroke') ? a.shots.map(function (s) { return prep(t, s, a.player, opts); }) : [];
       var bShots = (b && b.kind === 'stroke') ? b.shots.map(function (s) { return prep(t, s, b.player, opts); }) : [];
-      aShots.concat(bShots).forEach(function (S) { drawZoneAndLabel(g, t, S); });
+      drawLabels(g, t, aShots.concat(bShots).map(function (S) { return drawZoneAndLabel(g, t, S); }));
 
       // Gegenläufige Segmente (gleiche Strecke hin & zurück) -> zweifarbige Doppellinie
       var aSegs = segmentsOf(aShots), bSegs = segmentsOf(bShots);

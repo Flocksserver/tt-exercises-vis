@@ -140,3 +140,55 @@ test('mehrere Tische werden gezeichnet', () => {
   const green = H.byTag(svg, 'rect').filter(r => r.getAttribute('fill') === '#0a7d3c');
   assert.equal(green.length, 3);
 });
+
+// ── Umbruch langer Übungen ──
+function strokes(n) {
+  const rows = [];
+  for (let i = 0; i < n; i++) rows.push([i % 2 ? 'RHT aus RH in RH' : 'VHT aus VH in VH', '']);
+  return rows;
+}
+function tableRects(svg) { return H.byTag(svg, 'rect').filter(r => r.getAttribute('fill') === '#0a7d3c'); }
+
+test('Umbruch: bis 6 Tische eine Zeile, ab 7 mehrere Zeilen (gleichmäßig)', () => {
+  const G = TTV.geometry;
+  assert.deepEqual([1, 6, 7, 10, 12, 13].map(n => G.grid(n)), [
+    { cols: 1, rows: 1 }, { cols: 6, rows: 1 }, { cols: 4, rows: 2 }, { cols: 5, rows: 2 }, { cols: 6, rows: 2 }, { cols: 5, rows: 3 }
+  ]);
+  const one = render(strokes(6)), wrap = render(strokes(7));
+  const ys = (svg) => [...new Set(tableRects(svg).map(r => r.getAttribute('y')))];
+  assert.equal(ys(one).length, 1, '6 Tische: eine Zeile');
+  assert.equal(ys(wrap).length, 2, '7 Tische: zwei Zeilen');
+  assert.equal(tableRects(wrap).length, 7);
+  assert.ok(+wrap.getAttribute('width') < +one.getAttribute('width'), 'umbrochen = schmaler');
+  assert.ok(+wrap.getAttribute('height') > 1.9 * +one.getAttribute('height'), 'umbrochen = zwei Zeilen hoch');
+});
+
+test('Umbruch: ×N-Klammer über die Zeilengrenze -> je Zeile ein Teil, Label einmal', () => {
+  const resolved = R(strokes(8).map(r => ({ a: P(r[0]), b: { type: 'empty' } })), { inferReplies: true });
+  const svg = TTV.renderer.render(resolved, { repeatGroups: [{ start: 2, len: 4, repeat: '3' }] });   // Tische 3–6, Umbruch nach 4
+  const brackets = H.paths(svg).filter(p => p.getAttribute('stroke') === '#0a5c2c');
+  assert.equal(brackets.length, 2, 'Klammer in zwei Teilen');
+  assert.equal(H.texts(svg).filter(t => t === '×3').length, 1, '×3 nur einmal');
+  // Teil 1 offen rechts (endet waagrecht), Teil 2 offen links (beginnt waagrecht)
+  const segs = brackets.map(b => b.getAttribute('d').split(' L').length);
+  assert.deepEqual(segs, [3, 3]);
+});
+
+test('Umbruch: alle Pfeile/Labels liegen innerhalb des SVG', () => {
+  const svg = render(strokes(13));
+  const W = +svg.getAttribute('width'), Hh = +svg.getAttribute('height');
+  H.byTag(svg, 'text').forEach(t => {
+    const x = +t.getAttribute('x'), y = +t.getAttribute('y');
+    assert.ok(x >= 0 && x <= W && y >= 0 && y <= Hh, 'Label im Bild: ' + t.textContent + ' @' + x + ',' + y);
+  });
+});
+
+test('Labels: Alternativen mit gleichem Ursprung -> ein Label „VHT / VHB“ statt Überlappung', () => {
+  const svg = render([['VHT aus VH in RH oder VHB aus VH in Mitte', '']]);
+  const t = H.texts(svg);
+  assert.ok(t.includes('VHT / VHB'), JSON.stringify(t));
+  assert.ok(!t.includes('VHT') && !t.includes('VHB'));
+  // weit auseinander -> getrennt
+  const far = H.texts(render([['VHT aus VH in RH oder RHT aus RH in RH', '']]));
+  assert.ok(far.includes('VHT') && far.includes('RHT'));
+});

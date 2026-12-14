@@ -168,3 +168,11 @@ test('Fehlerzellen werden zu null (nicht gezeichnet)', () => {
   const res = seq([['VHT aus Foo in RH', 'frei']]);
   assert.equal(res[0].a, null);
 });
+
+test('Ursprungs-Hinweis: widersprüchliches „aus“ wird gemeldet, „weite VH“ ≈ „VH“ nicht', () => {
+  const rows = (a, b) => [{ a: P(a), b: P(b) }];
+  const iss = TTV.resolver.findOriginIssues(rows('VHT aus VH in RH', 'RHB aus Mitte in VH'));
+  assert.deepEqual(iss.map(i => [i.row, i.player, i.expected, i.got]), [[0, 'B', 'RH', 'Mitte']]);
+  assert.equal(TTV.resolver.findOriginIssues(rows('VHT aus VH in weite VH', 'VHB aus VH')).length, 0);
+  assert.equal(TTV.resolver.findOriginIssues(rows('VHT aus VH in VH', 'VHB aus weite VH')).length, 0);
+});
