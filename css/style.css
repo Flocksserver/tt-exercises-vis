@@ -137,6 +137,16 @@ code {
   min-height: 0;
   overflow-wrap: anywhere;   /* lange Tokens umbrechen statt Zelle sprengen */
 }
+/* Weicher Logik-Hinweis (Ursprung passt nicht zum Ballverlauf) – blockiert nichts */
+.cell-input.warn:not(:focus) { border-color: #b26a00; }
+.cell-warn {
+  display: block;
+  color: #8a5300;            /* ≥4.5:1 auf Weiß */
+  font-size: .78rem;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.cell-warn:empty, .cell-error:empty { display: none; }
 
 /* Modus-Tabs (Tabelle / Sequenz) */
 .mode-tabs { display: flex; gap: 6px; margin: 6px 0 16px; border-bottom: 1px solid var(--line); }

@@ -64,11 +64,11 @@
   function buildParsedRows() {
     var rows = [];
     var balleimer = dom.multiball.checked;
-    state.forEach(function (row) {
+    state.forEach(function (row, i) {
       var pa = TTV.notation.parseCell(row.a);
       var pb = balleimer ? { type: 'empty' } : TTV.notation.parseCell(row.b);
       if (pa.type === 'empty' && pb.type === 'empty') return;
-      rows.push({ a: pa, b: pb });
+      rows.push({ a: pa, b: pb, src: i });   // src = Tabellenzeile (Leerzeilen werden übersprungen)
     });
     return rows;
   }
@@ -90,15 +90,37 @@
     var built = seqMode ? TTV.sequence.build(dom.seqA.value, dom.seqB.value) : null;
     var parsedRows = seqMode ? built.rows : buildParsedRows();
     dom.svgContainer.innerHTML = '';
+    if (!seqMode) clearWarnings();
     if (parsedRows.length === 0) { dom.svgContainer.appendChild(emptyHint()); return; }
     var opts = balleimer ? { multiball: true, feeder: 'B' } : {};
     if (seqMode && built.groups.length) opts.repeatGroups = built.groups;   // „×N"-Klammern
     // B nur ableiten, wenn kein Balleimer (im Balleimer-Modus fällt Spieler B weg).
-    var resolved = TTV.resolver.resolveSequence(parsedRows, {
+    var res = TTV.resolver.resolveWithIssues(parsedRows, {
       inferReplies: seqMode && !balleimer,
       repeatGroups: seqMode ? built.groups : null   // letzter Zyklus-Ball loopt zurück zum Start
     });
-    dom.svgContainer.appendChild(TTV.renderer.render(resolved, opts));
+    if (!seqMode) showWarnings(res.issues, parsedRows);
+    dom.svgContainer.appendChild(TTV.renderer.render(res.rows, opts));
+  }
+
+  // Weiche Logik-Hinweise (Tabelle): expliziter Ursprung („aus …“), der nicht zum Ballverlauf
+  // passt. Blockiert nichts – gezeichnet wird trotzdem; harte Syntaxfehler haben Vorrang.
+  function cellOf(row, key) {
+    var tr = dom.rowsBody.children[row];
+    return tr ? tr.querySelector('.cell-input[data-key="' + key + '"]') : null;
+  }
+  function clearWarnings() {
+    dom.rowsBody.querySelectorAll('.cell-warn').forEach(function (w) { w.textContent = ''; });
+    dom.rowsBody.querySelectorAll('.cell-input.warn').forEach(function (i) { i.classList.remove('warn'); });
+  }
+  function showWarnings(issues, parsedRows) {
+    (issues || []).forEach(function (is) {
+      var pr = parsedRows[is.row]; if (!pr) return;
+      var input = cellOf(pr.src, is.player === 'A' ? 'a' : 'b');
+      if (!input || input.classList.contains('invalid')) return;
+      input.classList.add('warn');
+      input.parentNode.querySelector('.cell-warn').textContent = TTV.i18n ? TTV.i18n.originWarn(is.got, is.expected) : '';
+    });
   }
 
   function currentSvg() { return dom.svgContainer.querySelector('svg'); }
@@ -110,6 +132,7 @@
     var input = document.createElement('input');
     input.type = 'text';
     input.className = 'cell-input';
+    input.setAttribute('data-key', key);
     input.value = state[rowIndex][key];
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');
@@ -118,6 +141,9 @@
     var err = document.createElement('span');
     err.className = 'cell-error';
     err.setAttribute('aria-live', 'polite');
+    var warn = document.createElement('span');
+    warn.className = 'cell-warn';
+    warn.setAttribute('aria-live', 'polite');
 
     input.addEventListener('input', function () {
       state[rowIndex][key] = input.value;
@@ -130,6 +156,7 @@
 
     wrap.appendChild(input);
     wrap.appendChild(err);
+    wrap.appendChild(warn);
     return wrap;
   }
 

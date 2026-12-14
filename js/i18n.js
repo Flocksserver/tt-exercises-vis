@@ -42,7 +42,7 @@
         '<li><code>in</code> = Ziel (auch <code>auf</code>), <code>aus</code> = Start (optional).</li>' +
         '<li><code>Frei</code> beendet, <code>endlos</code> = Dauerübung.</li></ul>',
       legExt: '<h3>Erweiterungen</h3><ul class="legend-list">' +
-        '<li><b>Ohne „aus“:</b> nur das Ziel (<code>RHK/RHT in RH</code>); Start = Schlaghand (RH/VH) bzw. letzter Ball.</li>' +
+        '<li><b>Ohne „aus“:</b> nur das Ziel (<code>RHK/RHT in RH</code>); Start = Schlaghand (RH/VH) bzw. letzter Ball. Passt ein angegebenes <code>aus …</code> nicht zum Ballverlauf, erscheint ein <b>Hinweis</b> (gezeichnet wird trotzdem).</li>' +
         '<li><b>Ohne Ziel &amp; Richtung:</b> gilt automatisch als <code>diagonal</code> aus der Schlaghand (<code>VHT</code> = <code>VHT aus VH diagonal</code>).</li>' +
         '<li><b>Richtung:</b> <code>diagonal</code> / <code>parallel</code> – Ziel wird abgeleitet.</li>' +
         '<li><b>Tiefe:</b> <code>kurz</code> / <code>halblang</code> / <code>lang</code> (z. B. <code>in kurze Mitte</code>).</li>' +
@@ -54,7 +54,8 @@
         '<li>Gleiche Strecke hin &amp; zurück = <b>eine Linie, zwei Spitzen</b>; Farbwechsel am Netz (blau = A’s Ball auf B-Seite, rot = B’s Ball auf A-Seite).</li>' +
         '<li>Gestrichelt = Alternative (<code>oder</code>) bzw. Zuspiel.</li>' +
         '<li>Schattierte Fläche = Bereich (<code>bis</code>), <code>ganzer Tisch</code> oder <code>unregelmäßig</code>.</li>' +
-        '<li>Tiefe am Tisch: Netz = <b>kurz</b>, Mitte = <b>halblang</b>, Grundlinie = <b>lang</b>.</li></ul>',
+        '<li>Tiefe am Tisch: Netz = <b>kurz</b>, Mitte = <b>halblang</b>, Grundlinie = <b>lang</b>.</li>' +
+        '<li>Lange Übungen werden auf mehrere Zeilen umbrochen (bis 6 Tische je Zeile).</li></ul>',
       exportFail: 'PNG-Export fehlgeschlagen. Bitte versuche den SVG-Export.',
       voiceBtn: 'Diktieren',
       voiceExp: 'experimentell',
@@ -71,6 +72,8 @@
       footer: '© <span id="year">2026</span> Marcel Kaufmann · MIT-Lizenz · frei für jeden Zweck nutzbar. <a href="https://github.com/Flocksserver/tt-exercises-vis">Quellcode auf GitHub</a>',
       marker: { frei: 'frei', endlos: '∞ endlos' },
       depth: { kurz: 'kurz', halblang: 'halblang', lang: 'lang' },
+      pos: { VH: 'VH', RH: 'RH', Mitte: 'Mitte', MitteVH: 'Mitte VH', MitteRH: 'Mitte RH', VHweit: 'weite VH', RHweit: 'weite RH' },
+      originWarn: 'Hinweis: „aus {0}“ passt nicht zum Ballverlauf – der Ball kommt in {1}.',
       aria: { playerA: 'Spieler A', playerB: 'Spieler B', removeRow: 'Zeile {0} entfernen', langDe: 'Auf Deutsch umschalten', langEn: 'Auf Englisch umschalten' },
       errors: {
         noTech: 'Es fehlt die Technik (z. B. „VHT“).',
@@ -115,7 +118,7 @@
         '<li><code>to</code> = target (also <code>in</code>), <code>from</code> = origin (optional).</li>' +
         '<li><code>free</code> ends, <code>endless</code> = continuous drill.</li></ul>',
       legExt: '<h3>Extensions</h3><ul class="legend-list">' +
-        '<li><b>Without “from”:</b> target only (<code>FHC/FHT to BH</code>); origin = playing hand (FH/BH) or last ball.</li>' +
+        '<li><b>Without “from”:</b> target only (<code>FHC/FHT to BH</code>); origin = playing hand (FH/BH) or last ball. If a given <code>from …</code> doesn’t match the ball path, a <b>hint</b> appears (the diagram is still drawn).</li>' +
         '<li><b>No target &amp; direction:</b> defaults to <code>diagonal</code> from the playing hand (<code>FHT</code> = <code>FHT from FH diagonal</code>).</li>' +
         '<li><b>Direction:</b> <code>diagonal</code> / <code>parallel</code> – target is derived.</li>' +
         '<li><b>Depth:</b> <code>short</code> / <code>half-long</code> / <code>long</code>, e.g. <code>to short middle</code>.</li>' +
@@ -127,7 +130,8 @@
         '<li>Same line there &amp; back = <b>one line, two heads</b>; colour switches at the net (blue = A’s ball on B’s side, red = B’s ball on A’s side).</li>' +
         '<li>Dashed = alternative (<code>or</code>) or feed.</li>' +
         '<li>Shaded area = range (<code>through</code>), <code>whole table</code> or <code>irregular</code>.</li>' +
-        '<li>Depth on the table: net = <b>short</b>, middle = <b>half-long</b>, baseline = <b>long</b>.</li></ul>',
+        '<li>Depth on the table: net = <b>short</b>, middle = <b>half-long</b>, baseline = <b>long</b>.</li>' +
+        '<li>Long drills wrap onto several rows (up to 6 tables per row).</li></ul>',
       exportFail: 'PNG export failed. Please try the SVG export.',
       voiceBtn: 'Dictate',
       voiceExp: 'experimental',
@@ -144,6 +148,8 @@
       footer: '© <span id="year">2026</span> Marcel Kaufmann · MIT license · free for any use. <a href="https://github.com/Flocksserver/tt-exercises-vis">Source on GitHub</a>',
       marker: { frei: 'free', endlos: '∞ endless' },
       depth: { kurz: 'short', halblang: 'half-long', lang: 'long' },
+      pos: { VH: 'FH', RH: 'BH', Mitte: 'middle', MitteVH: 'middle FH', MitteRH: 'middle BH', VHweit: 'wide FH', RHweit: 'wide BH' },
+      originWarn: 'Note: “from {0}” doesn’t match the ball path – the ball arrives at {1}.',
       aria: { playerA: 'Player A', playerB: 'Player B', removeRow: 'Remove row {0}', langDe: 'Switch to German', langEn: 'Switch to English' },
       errors: {
         noTech: 'Technique is missing (e.g. “FHT”).',
@@ -156,7 +162,9 @@
     }
   };
 
-  function fmt(s, arg) { return String(s).replace('{0}', arg != null ? arg : ''); }
+  function fmt(s, arg, arg1) {
+    return String(s).replace('{0}', arg != null ? arg : '').replace('{1}', arg1 != null ? arg1 : '');
+  }
   function detect() {
     try {
       var l = (navigator.language || (navigator.languages || [])[0] || 'en').toLowerCase();
@@ -175,6 +183,9 @@
   }
   function marker(kind) { return (DICT[lang].marker || DICT.de.marker)[kind]; }
   function depthWord(d) { return (DICT[lang].depth || DICT.de.depth)[d] || d; }
+  function posWord(p) { return (DICT[lang].pos || DICT.de.pos)[p] || p; }
+  // Weicher Logik-Hinweis (blockiert nichts): expliziter Ursprung passt nicht zum Ballort.
+  function originWarn(got, expected) { return fmt(t('originWarn'), posWord(got), posWord(expected)); }
   // Technik-Kürzel an die UI-Sprache anpassen (EN: VH->FH, RH->BH, Konter K->Counter C,
   // deutsche Schlagwörter -> englisch, z. B. „VH-Schupf“ -> „FH-push“, „Ballonabwehr“ -> „lob“).
   var TECH_EN = { schupf: 'push', aufschlag: 'serve', konter: 'counter', ballonabwehr: 'lob', 'rückschlag': 'return', schuss: 'smash' };
@@ -209,7 +220,7 @@
 
   TTV.i18n = {
     get lang() { return lang; },
-    t: t, error: error, marker: marker, depthWord: depthWord, tech: tech, aria: aria, exampleName: exampleName,
+    t: t, error: error, marker: marker, depthWord: depthWord, posWord: posWord, originWarn: originWarn, tech: tech, aria: aria, exampleName: exampleName,
     setLang: setLang, apply: apply
   };
 })(window.TTV = window.TTV || {});
