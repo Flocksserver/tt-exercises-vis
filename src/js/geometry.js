@@ -30,16 +30,36 @@
   // Tiefe als Anteil der halben Tischlänge, vom Netz aus gemessen
   var DEPTH = { kurz: 0.26, halblang: 0.56, lang: 0.90 };
 
-  function layout(numberOfTables) {
-    return {
-      width: 2 * MARGIN_X + numberOfTables * TABLE_W + Math.max(0, numberOfTables - 1) * GAP,
-      height: TABLE_L + 2 * MARGIN_Y
-    };
+  // Lange Übungen werden auf mehrere Zeilen umbrochen (sonst wird die Grafik sehr breit und
+  // beim Skalieren winzig). Ab MAX_COLS Tischen: gleichmäßig verteilte Zeilen
+  // (7 -> 4+3, 10 -> 5+5, 13 -> 5+4+4), Lesereihenfolge wie Text.
+  var MAX_COLS = 6;
+  function grid(numberOfTables, maxCols) {
+    var n = Math.max(1, numberOfTables), max = maxCols || MAX_COLS;
+    var rows = Math.ceil(n / max);
+    return { cols: Math.ceil(n / rows), rows: rows };
   }
 
-  function table(index) {
-    var startX = MARGIN_X + index * (TABLE_W + GAP);
-    var startY = MARGIN_Y;
+  // Gesamtmaße. opts.cols = Tische je Zeile (Default: alle in einer Zeile),
+  // opts.bandH = Zusatzhöhe über JEDER Zeile (z. B. für „×N“-Klammern).
+  function layout(numberOfTables, opts) {
+    var n = Math.max(1, numberOfTables);
+    var cols = Math.min(n, (opts && opts.cols) || n), rows = Math.ceil(n / cols);
+    return {
+      width: 2 * MARGIN_X + cols * TABLE_W + Math.max(0, cols - 1) * GAP,
+      height: rows * rowHeight(opts),
+      cols: cols, rows: rows
+    };
+  }
+  function rowHeight(opts) { return ((opts && opts.bandH) || 0) + TABLE_L + 2 * MARGIN_Y; }
+
+  // Tisch Nr. index (0-basiert) im Raster; ohne opts: alle in einer Zeile (wie bisher).
+  function table(index, opts) {
+    var cols = (opts && opts.cols) || Infinity;
+    var row = cols === Infinity ? 0 : Math.floor(index / cols), col = cols === Infinity ? index : index % cols;
+    var rowTop = row * rowHeight(opts);
+    var startX = MARGIN_X + col * (TABLE_W + GAP);
+    var startY = rowTop + ((opts && opts.bandH) || 0) + MARGIN_Y;
     return {
       startX: startX,
       startY: startY,
@@ -47,6 +67,7 @@
       length: TABLE_L,
       midX: startX + TABLE_W / 2,
       midY: startY + TABLE_L / 2,
+      row: row, col: col, rowTop: rowTop,
       net: { x1: startX - 14, x2: startX + TABLE_W + 14, y: startY + TABLE_L / 2 }
     };
   }
@@ -81,7 +102,7 @@
 
   TTV.geometry = {
     TABLE_W: TABLE_W, TABLE_L: TABLE_L, MARGIN_X: MARGIN_X, MARGIN_Y: MARGIN_Y,
-    layout: layout, table: table, point: point, pointLx: pointLx,
+    layout: layout, grid: grid, table: table, point: point, pointLx: pointLx, MAX_COLS: MAX_COLS,
     POSITIONS: Object.keys(LX_A), DEPTHS: Object.keys(DEPTH)
   };
 })(window.TTV = window.TTV || {});

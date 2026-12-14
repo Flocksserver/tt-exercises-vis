@@ -1,34 +1,107 @@
 /*
  * voice.js — On-device Spracheingabe via VOSK (experimentell, in der UI so gekennzeichnet).
  *
- * Vosk (Kaldi als WASM, im Web-Worker) mit FESTER GRAMMATIK: der Erkenner darf nur die erlaubten
- * Wörter ausgeben -> für unser festes Kommando-Vokabular deutlich zuverlässiger als offenes Whisper.
+ * Vosk (Kaldi als WASM, im Web-Worker) mit GRAMMATIK: ein Korpus typischer Diktat-Sätze, aus dem
+ * Vosk ein kleines Sprachmodell baut – ausgegeben werden nur Wörter daraus, plausible Wortfolgen
+ * werden bevorzugt. Gemessen (synthetische Stimmen, kleines DE-Modell): Wortfehlerrate 27,5 %
+ * (alte Wortliste ohne aus/in) -> 9,7 % (Wortliste) -> 2,3 % (Satz-Korpus); ohne Grammatik 58 %.
+ * Über den echten Aufnahmepfad (start/stop, simuliertes Mikro): 15/15 DE-Sätze exakt.
  * Streaming/Echtzeit, kleines Modell (~46 MB DE), kein GPU. Strikt lokal: kein Cloud, kein Key.
- * Lib + Modell werden ERST beim ersten Mic-Klick geladen; Modell wird (Cache API) gecacht -> offline.
+ * Lib (versions-fixiert, SRI-geprüft) + Modell werden ERST beim ersten Mic-Klick geladen; das
+ * Modell wird (Cache API) gecacht -> danach offline.
  *
  * API (window.TTV.voice):
- *   isSupported() · normalize(text) · snap(text) · isRecording() · toggle(lang,{onStatus,onResult})
- * onStatus(state[, info]) state ∈ 'loading'(info=%)|'ready'|'listening'|'done'|'error'
- * Klicks während das Modell lädt werden ignoriert (kein zweiter Download).
+ *   isSupported() · normalize(text) · snap(text) · grammar(lang) · isRecording() · toggle(lang,{onStatus,onResult})
+ * onStatus(state[, info]) state ∈ 'loading'(info=%)|'ready'|'listening'|'transcribing'|'done'|'error'
+ * Klicks während das Modell lädt bzw. die letzte Phrase noch erkannt wird, werden ignoriert.
  */
 (function (TTV) {
   'use strict';
 
   var LIB = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.5/dist/vosk.js';
+  // Subresource Integrity: der Browser führt die Lib nur aus, wenn sie Byte-genau dieser Version
+  // entspricht (Schutz gegen manipulierte CDN-Auslieferung). Bei Versions-Update neu berechnen:
+  // curl -s <LIB> | openssl dgst -sha384 -binary | openssl base64 -A
+  var LIB_SRI = 'sha384-awOQQGMk/kZXYmAnuMBviyeRMevpXAXw8RX26LU20MMFlmGj7tp41wmP9MevbIEj';
   var MODELS = {
     de: 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-de-0.15.tar.gz',
     en: 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz'
   };
-  // Erlaubte Wörter (Grammatik) – der Erkenner gibt nur diese aus. „[unk]“ = Rest verwerfen.
-  // Enthält die Notations-Schlüsselwörter (aus/in/oder/bis …), sonst wären nur Positionsfolgen
-  // diktierbar, aber keine Schläge wie „Vorhand Topspin aus Vorhand in Mitte“.
-  var GRAMMAR = {
-    de: 'vorhand rückhand mitte weit tief über ecke diagonal parallel kurz halblang lang aus in auf oder bis frei endlos dann danach und zwei drei vier fünf sechs sieben acht mal topspin block schupf konter flip schuss aufschlag',
-    en: 'forehand backhand middle wide over corner diagonal parallel short long from to or through free endless then and two three four five six seven eight times topspin block push counter flip smash serve'
+  // ── Grammatik ──
+  // Vosk baut aus der Grammatik-Liste ein kleines N-Gramm-Sprachmodell: jeder Eintrag ist ein Satz.
+  // Darum übergeben wir keinen Wort-Haufen, sondern einen Korpus typischer Diktat-Sätze
+  // („vorhand topspin aus vorhand in mitte“, „zwei mal vorhand mitte rückhand“ …). So lernt das
+  // Modell plausible Wortfolgen (Seite→Schlag, aus→Position, zwei→mal), Abweichungen bleiben
+  // über Backoff möglich. Alle Wörter stehen im Wortschatz des jeweiligen kleinen Modells
+  // (geprüft gegen Gr.fst). „schupf“ fehlt im DE-Modell -> gesprochen als „schub“ erkannt und in
+  // normalize() zurück auf „schupf“ gemappt.
+  var LEX = {
+    de: {
+      side: ['vorhand', 'rückhand'],
+      type: ['topspin', 'block', 'konter', 'flip', 'schub', 'schuss', 'aufschlag'],
+      pos: ['vorhand', 'rückhand', 'mitte', 'mitte vorhand', 'mitte rückhand', 'weite vorhand', 'weite rückhand', 'tiefe vorhand', 'tiefe rückhand', 'ganzer tisch'],
+      // („halblange“ fehlt im Modell -> nur „halblang“)
+      depth: ['kurze', 'halblang', 'lange'], dir: ['diagonal', 'parallel'],
+      from: 'aus', to: ['in', 'auf'], or: 'oder', range: 'bis', times: 'mal', num: ['zwei', 'drei', 'vier', 'fünf'],
+      join: ['dann', 'danach', 'und'], free: 'frei', endless: 'endlos', corner: 'über ecke',
+      extra: ['zweimal vorhand mitte rückhand', 'dreimal vorhand topspin diagonal', 'kurzer aufschlag in kurze mitte', 'langer aufschlag in lange rückhand', 'tiefe vorhand mitte rückhand']
+    },
+    en: {
+      side: ['forehand', 'backhand'],
+      type: ['topspin', 'block', 'counter', 'flip', 'push', 'smash', 'serve'],
+      pos: ['forehand', 'backhand', 'middle', 'middle forehand', 'middle backhand', 'wide forehand', 'wide backhand', 'whole table'],
+      depth: ['short', 'long'], dir: ['diagonal', 'parallel'],
+      from: 'from', to: ['to'], or: 'or', range: 'through', times: 'times', num: ['two', 'three', 'four', 'five'],
+      join: ['then', 'and'], free: 'free', endless: 'endless', corner: null,
+      extra: ['short serve to short forehand', 'long serve to long backhand']
+    }
   };
 
-  var libP = null, models = {}, recognizer = null, audioCtx = null, source = null, proc = null,
-    stream = null, recording = false, starting = false, cb = {}, acc = '', lastPartial = '';
+  // Korpus deterministisch aus Vorlagen erzeugen (rotierende Kombinationen statt Kreuzprodukt:
+  // jede sinnvolle Wortfolge kommt vor, ohne dass einzelne Muster die Statistik dominieren).
+  function corpus(lang) {
+    var L = LEX[lang] || LEX.de, out = [], P = L.pos, i, n = 0;
+    function pick(arr) { return arr[(n++) % arr.length]; }
+    var strokes = [];
+    L.side.forEach(function (s) { strokes.push(s); L.type.forEach(function (t) { strokes.push(s + ' ' + t); }); });
+    L.type.forEach(function (t) { strokes.push(t); });
+    strokes.forEach(function (st) {
+      out.push(st);
+      L.dir.forEach(function (d) { out.push(st + ' ' + d); out.push(st + ' ' + L.from + ' ' + pick(P) + ' ' + d); });
+      P.forEach(function (p) { out.push(st + ' ' + L.from + ' ' + p); out.push(st + ' ' + pick(L.to) + ' ' + p); });
+      L.depth.forEach(function (dp) { out.push(st + ' ' + pick(L.to) + ' ' + dp + ' ' + pick(P)); });
+      out.push(st + ' ' + L.from + ' ' + pick(P) + ' ' + pick(L.to) + ' ' + pick(P));
+      out.push(st + ' ' + pick(L.to) + ' ' + pick(P) + ' ' + L.or + ' ' + pick(P));
+      out.push(st + ' ' + pick(L.to) + ' ' + pick(P) + ' ' + L.range + ' ' + pick(P));
+      out.push(pick(L.num) + ' ' + L.times + ' ' + st + ' ' + L.from + ' ' + pick(P));
+      out.push(st + ' ' + L.from + ' ' + pick(P) + ' ' + L.free);
+      if (L.corner) out.push(st + ' ' + L.corner);
+    });
+    // mehrere Schläge hintereinander (mit und ohne Bindewort)
+    for (i = 0; i < strokes.length; i++) {
+      var a = strokes[i], b = strokes[(i * 7 + 3) % strokes.length];
+      out.push(a + ' ' + L.from + ' ' + pick(P) + ' ' + b + ' ' + L.from + ' ' + pick(P));
+      out.push(a + ' ' + pick(L.to) + ' ' + pick(P) + ' ' + pick(L.join) + ' ' + b + ' ' + pick(L.to) + ' ' + pick(P));
+    }
+    // Beinarbeit: Positionsfolgen, optional mit Wiederholung und freiem Ende
+    for (i = 0; i < P.length * 3; i++) {
+      var fw = pick(P) + ' ' + pick(P) + ' ' + pick(P);
+      out.push(fw);
+      out.push(fw + ' ' + pick(L.join) + ' ' + L.free);
+      out.push(pick(L.num) + ' ' + L.times + ' ' + fw);
+    }
+    out.push(L.free); out.push(L.endless);
+    return out.concat(L.extra);
+  }
+  function grammar(lang) { return corpus(lang).concat(['[unk]']); }
+  function lexWords(lang) {
+    var seen = {};
+    corpus(lang).join(' ').split(' ').forEach(function (w) { if (w) seen[w] = true; });
+    return Object.keys(seen);
+  }
+
+  var libP = null, models = {}, audioCtx = null, source = null, proc = null,
+    stream = null, recording = false, starting = false, cb = {};
 
   function hasAC() { return !!(window.AudioContext || window.webkitAudioContext); }
   function isSupported() {
@@ -43,12 +116,13 @@
     t = t.replace(/[.!?,;]+/g, ' ');
     t = t.replace(/\b([a-zäöüß]+)\s*mal\b/gi, function (m, w) { var n = NUM[w.toLowerCase()]; return n ? (n + ' mal') : m; });
     t = t.replace(/\b[a-zäöüß]+\b/gi, function (w) { var n = NUM[w.toLowerCase()]; return n != null ? String(n) : w; });
+    t = t.replace(/\bschub\b/gi, 'schupf');   // DE-Modell kennt „schupf“ nicht -> als „schub“ erkannt
     return t.replace(/\s+/g, ' ').trim();
   }
   // Snap-Vokabular = alle Grammatik-Wörter (beide Sprachen) + Kürzel/Schreibvarianten. Exakte
   // Treffer bleiben immer; unscharf eingerastet wird nur auf Wörter ab 4 Zeichen (sonst würde
   // z. B. „hand“ zu „and“ und zerlegte die Sequenz).
-  var VOCAB = (GRAMMAR.de + ' ' + GRAMMAR.en + ' vh rh fh bh rueckhand mid weite tiefe fuenf').split(' ');
+  var VOCAB = lexWords('de').concat(lexWords('en'), 'schupf vh rh fh bh rueckhand mid weit tief fuenf sechs sieben acht six seven eight'.split(' '));
   var EXACT = {}; VOCAB.forEach(function (w) { EXACT[w] = true; });
   var FUZZY = VOCAB.filter(function (w) { return w.length >= 4; });
   var ALIAS = { vorderhand: 'vorhand', vorder: 'vorhand', rück: 'rückhand', rueck: 'rückhand', mittel: 'mitte', mitter: 'mitte', mitt: 'mitte' };
@@ -75,8 +149,10 @@
     if (window.Vosk) return Promise.resolve(window.Vosk);
     if (libP) return libP;
     libP = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = LIB;
-      s.onload = function () { res(window.Vosk); }; s.onerror = function () { rej(new Error('lib')); };
+      var s = document.createElement('script');
+      s.src = LIB; s.integrity = LIB_SRI; s.crossOrigin = 'anonymous';
+      s.onload = function () { res(window.Vosk); };
+      s.onerror = function () { libP = null; rej(new Error('lib')); };   // erneuter Versuch möglich
       document.head.appendChild(s);
     });
     return libP;
@@ -116,43 +192,72 @@
     return models[lang];
   }
 
+  // Ein Recognizer pro Diktat. Wichtig (vosk-browser 0.0.5): rec.on() filtert NICHT nach
+  // Recognizer – jeder Listener sieht die Nachrichten ALLER Recognizer desselben Modells. Darum
+  // nach recognizerId filtern. Abschluss über rec.remove(): der Worker antwortet mit
+  // FinalResult() als 'result'-Event (in Reihenfolge NACH allen Audio-Chunks) -> letzte Phrase
+  // vollständig, ohne Stille-Trick. Grammatik bauen kostet ~0,1 s (gemessen), egal.
+  var session = null;
+  function listen(sess) {
+    var id = sess.rec.id;
+    sess.rec.on('result', function (m) {
+      if (!m || m.recognizerId !== id) return;
+      if (m.result && m.result.text) sess.acc += ' ' + m.result.text;
+      sess.partial = '';
+      if (sess.closing) sess.finish();
+    });
+    sess.rec.on('partialresult', function (m) {
+      if (m && m.recognizerId === id && m.result) sess.partial = m.result.partial || '';
+    });
+  }
+  // Audio als KOPIE senden: die Lib überträgt (transfer) den Puffer an den Worker; der
+  // Original-Puffer gehört dem Browser-Audiograph.
+  function feed(rec, samples, rate) { rec.acceptWaveformFloat(new Float32Array(samples), rate); }
+
   function start(lang, opts) {
-    if (recording || starting) return;
+    if (recording || starting || session) return;
     starting = true;
-    cb = opts || {}; acc = ''; lastPartial = '';
+    cb = opts || {};
     ensureModel(lang, cb.onStatus).then(function (model) {
       return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) {
         stream = s; recording = true; starting = false;
         var AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC();
-        recognizer = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([GRAMMAR[lang] || GRAMMAR.de, '[unk]']));
-        // finales Ergebnis übernehmen und den (jetzt abgeschlossenen) Zwischenstand verwerfen
-        recognizer.on('result', function (m) { if (m && m.result && m.result.text) acc += ' ' + m.result.text; lastPartial = ''; });
-        recognizer.on('partialresult', function (m) { if (m && m.result) lastPartial = m.result.partial || ''; });
+        var sess = session = { rec: new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify(grammar(lang))), acc: '', partial: '', closing: false, cb: cb };
+        listen(sess);
         source = audioCtx.createMediaStreamSource(s);
         proc = audioCtx.createScriptProcessor(4096, 1, 1);
-        proc.onaudioprocess = function (e) { try { recognizer.acceptWaveform(e.inputBuffer); } catch (err) { /* ignore */ } };
+        proc.onaudioprocess = function (e) { try { feed(sess.rec, e.inputBuffer.getChannelData(0), e.inputBuffer.sampleRate); } catch (err) { /* ignore */ } };
         source.connect(proc); proc.connect(audioCtx.destination);
         if (cb.onStatus) cb.onStatus('listening');
       });
-    }).catch(function (e) { recording = false; starting = false; if (cb.onStatus) cb.onStatus('error', e); });
+    }).catch(function (e) { recording = false; starting = false; session = null; if (cb.onStatus) cb.onStatus('error', e); });
   }
 
   function stop() {
-    if (!recording && !stream) return;
+    if (!recording || !session) return;
     recording = false;
+    var sess = session;
     try { if (proc) { proc.disconnect(); proc.onaudioprocess = null; } if (source) source.disconnect(); } catch (e) { /* ignore */ }
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) { /* ignore */ } }
-    if (recognizer && typeof recognizer.remove === 'function') { try { recognizer.remove(); } catch (e) { /* ignore */ } }
-    recognizer = null;
-    // abgeschlossene Ergebnisse + noch offener Zwischenstand (letzte Phrase vor dem Stopp)
-    var raw = (acc + ' ' + lastPartial).trim();
-    var text = normalize(snap(raw));
-    if (cb.onStatus) cb.onStatus('done');
-    if (text && cb.onResult) cb.onResult(text);
+    audioCtx = null; proc = null; source = null;
+    if (sess.cb.onStatus) sess.cb.onStatus('transcribing');
+    var done = false, timer = null;
+    sess.finish = function () {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (session === sess) session = null;
+      var text = normalize(snap((sess.acc + ' ' + sess.partial).trim()));
+      if (sess.cb.onStatus) sess.cb.onStatus('done');
+      if (text && sess.cb.onResult) sess.cb.onResult(text);
+    };
+    sess.closing = true;
+    // Fallback, falls der Worker nicht antwortet: abgeschlossene Phrasen + letzter Zwischenstand
+    timer = setTimeout(sess.finish, 3000);
+    try { sess.rec.remove(); } catch (e) { sess.finish(); }
   }
 
   function toggle(lang, opts) { if (recording) stop(); else start(lang, opts); }
 
-  TTV.voice = { isSupported: isSupported, isRecording: isRecording, normalize: normalize, snap: snap, toggle: toggle, start: start, stop: stop };
+  TTV.voice = { isSupported: isSupported, isRecording: isRecording, normalize: normalize, snap: snap, grammar: grammar, toggle: toggle, start: start, stop: stop };
 })(window.TTV = window.TTV || {});

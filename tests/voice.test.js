@@ -49,12 +49,37 @@ test('isSupported ist ohne Browser-APIs false (kein Crash beim Laden)', () => {
   assert.equal(V.isSupported(), false);
 });
 
-test('Grammatik: jedes erlaubte Wort übersteht snap unverändert (inkl. aus/in/oder/bis)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'voice.js'), 'utf8');
-  const grammar = src.slice(src.indexOf('var GRAMMAR = {'), src.indexOf('};', src.indexOf('var GRAMMAR = {')));
-  const words = [...grammar.matchAll(/^\s+(de|en): '([^']+)'/gm)].flatMap((m) => m[2].split(' '));
-  assert.ok(words.includes('aus') && words.includes('oder') && words.includes('from') && words.includes('to'));
-  words.forEach((w) => assert.equal(V.snap(w), w, w));
+const words = (lang) => [...new Set(V.grammar(lang).filter((p) => p !== '[unk]').join(' ').split(' '))];
+
+test('Grammatik: jedes Korpus-Wort übersteht snap unverändert (inkl. aus/in/oder/bis)', () => {
+  const all = words('de').concat(words('en'));
+  ['aus', 'in', 'oder', 'bis', 'from', 'to', 'or', 'through'].forEach((w) => assert.ok(all.includes(w), w));
+  all.forEach((w) => assert.equal(V.snap(w), w, w));
+});
+
+test('Grammatik: Korpus aus Sätzen, endet mit [unk], kompakt', () => {
+  ['de', 'en'].forEach((l) => {
+    const g = V.grammar(l);
+    assert.equal(g[g.length - 1], '[unk]');
+    assert.ok(g.includes(l === 'de' ? 'vorhand topspin aus vorhand' : 'forehand topspin from forehand'));
+    assert.ok(JSON.stringify(g).length < 60000, 'Grammatik bleibt klein (wird pro Aufnahme an den Worker geschickt)');
+  });
+});
+
+// Wortschatz der kleinen Vosk-Modelle (vosk-model-small-de-0.15 / -en-us-0.15), geprüft gegen die
+// Symboltabelle in graph/Gr.fst. Wörter außerhalb ignoriert Kaldi STILL – daher dieser Snapshot.
+// Neues Grammatik-Wort? -> erst im Modell prüfen, dann hier ergänzen.
+const MODEL_VOCAB = {
+  de: 'vorhand rückhand topspin block konter flip schub schuss aufschlag mitte weite tiefe ganzer tisch kurz kurze kurzer halblang lang lange langer diagonal parallel aus in auf oder bis mal zwei drei vier fünf dann danach und frei endlos über ecke zweimal dreimal',
+  en: 'forehand backhand topspin block counter flip push smash serve middle wide whole table short long diagonal parallel from to or through times two three four five then and free endless'
+};
+test('Grammatik: nur Wörter aus dem Modell-Wortschatz (schupf -> schub)', () => {
+  ['de', 'en'].forEach((l) => {
+    const vocab = new Set(MODEL_VOCAB[l].split(' '));
+    words(l).forEach((w) => assert.ok(vocab.has(w), l + ': „' + w + '“ nicht im Modell-Wortschatz'));
+  });
+  assert.ok(!words('de').includes('schupf'), '„schupf“ fehlt im DE-Modell');
+  assert.equal(V.normalize(V.snap('rückhand schub in kurze rückhand')), 'rückhand schupf in kurze rückhand');
 });
 
 test('snap: kurze Wörter rasten nicht unscharf ein („hand“ wird nicht zu „and“)', () => {

@@ -19,8 +19,11 @@ No accounts, no install, no build step — a single static page that runs entire
 - **Two input modes.** A **table** (one rally step per row) or a free **sequence** — type Player A’s
   strokes (one per line, or separated by `->` / comma) and Player B is filled in automatically.
 - **Voice input (on‑device, experimental).** Dictate Player A’s sequence with the microphone — speech recognition
-  runs **locally in your browser** (Vosk via WebAssembly, constrained to the drill vocabulary), no
-  cloud, no API key. Optional; the model loads on first use, then works offline.
+  runs **locally in your browser** (Vosk via WebAssembly, guided by a grammar of typical drill
+  phrases), no cloud, no API key. Optional; the model loads on first use, then works offline. The
+  library is pinned and integrity‑checked (SRI).
+- **Plausibility hints.** If an explicit `from …` contradicts the ball path (the ball lands in BH,
+  but the cell says `from middle`), the cell shows a soft hint — the diagram is still drawn.
 - **Understands real coaching shorthand.** The `from …` (origin) may be omitted — the origin is
   inferred from the **rally chain** (where the previous ball landed) or the stroke’s hand.
 - **Rich notation:** directions (`diagonal` / `parallel`), depths (`short` / `half-long` / `long`),
@@ -78,6 +81,8 @@ TARGET    = POSITION [or [depth] POSITION] …   |   POSITION through POSITION
 - Dashed = an alternative (`or`) or a feed.
 - Shaded area = a range (`through`), `whole table`, or `irregular` (variable placement).
 - Depth on the table: near the net = short, middle = half‑long, baseline = long.
+- Long drills wrap onto several rows (up to 6 tables per row); a repeat bracket (`×N`) continues
+  across the break. Labels of alternatives that would overlap are combined (`FHT / FHB`).
 
 ## Run locally
 
@@ -99,8 +104,9 @@ npm test          # or: node --test tests/*.test.js
 ```
 
 They cover the notation parser, geometry, the rally resolver, the default replies, the
-sequence splitting, the renderer (arrow merging, dashing, zones, multiball), the examples,
-voice post-processing and the i18n layer.
+sequence splitting, the renderer (arrow merging, dashing, zones, multiball, row wrapping, label
+merging), the examples, the voice grammar (checked against the speech model’s vocabulary) and
+post-processing, the plausibility hints and the i18n layer.
 
 ## Project structure
 

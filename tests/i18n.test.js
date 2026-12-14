@@ -67,3 +67,10 @@ test('EN-Texte ohne deutsche Anführungszeichen und ohne deutsche Begriffe in Be
   ['noTech', 'badTech', 'badFrom', 'badTarget'].forEach((c) => assert.ok(!/[„“]/.test(en.error(c, 'x').replace(/“x”|“FHT”|“\/”/g, '')), c));
   for (let i = 0; i < 9; i++) assert.ok(!/Mitte|„aus“/.test(en.exampleName(i)), en.exampleName(i));
 });
+
+test('Ursprungs-Hinweis lokalisiert (Positionsnamen je Sprache)', () => {
+  const de = loadI18n('de');
+  assert.equal(de.originWarn('Mitte', 'RHweit'), 'Hinweis: „aus Mitte“ passt nicht zum Ballverlauf – der Ball kommt in weite RH.');
+  const en = loadI18n('en');
+  assert.equal(en.originWarn('MitteVH', 'RH'), 'Note: “from middle FH” doesn’t match the ball path – the ball arrives at BH.');
+});
