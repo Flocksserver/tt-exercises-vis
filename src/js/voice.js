@@ -6,6 +6,8 @@
  * werden bevorzugt. Gemessen (synthetische Stimmen, kleines DE-Modell): Wortfehlerrate 27,5 %
  * (alte Wortliste ohne aus/in) -> 9,7 % (Wortliste) -> 2,3 % (Satz-Korpus); ohne Grammatik 58 %.
  * Über den echten Aufnahmepfad (start/stop, simuliertes Mikro): 15/15 DE-Sätze exakt.
+ * Gesprochene Kürzel („Vau Ha Te aus Er Ha“ -> VHT aus RH, „eff aitch tee“ -> FHT): echter
+ * Aufnahmepfad 10/10 DE; Labor EN 16/18. Normale Sätze dadurch unverändert (15/15).
  * Streaming/Echtzeit, kleines Modell (~46 MB DE), kein GPU. Strikt lokal: kein Cloud, kein Key.
  * Lib (versions-fixiert, SRI-geprüft) + Modell werden ERST beim ersten Mic-Klick geladen; das
  * Modell wird (Cache API) gecacht -> danach offline.
@@ -44,7 +46,12 @@
       depth: ['kurze', 'halblang', 'lange'], dir: ['diagonal', 'parallel'],
       from: 'aus', to: ['in', 'auf'], or: 'oder', range: 'bis', times: 'mal', num: ['zwei', 'drei', 'vier', 'fünf'],
       join: ['dann', 'danach', 'und'], free: 'frei', endless: 'endlos', corner: 'über ecke',
-      extra: ['zweimal vorhand mitte rückhand', 'dreimal vorhand topspin diagonal', 'kurzer aufschlag in kurze mitte', 'langer aufschlag in lange rückhand', 'tiefe vorhand mitte rückhand']
+      extra: ['zweimal vorhand mitte rückhand', 'dreimal vorhand topspin diagonal', 'kurzer aufschlag in kurze mitte', 'langer aufschlag in lange rückhand', 'tiefe vorhand mitte rückhand'],
+      // Gesprochene Kürzel („Vau Ha Te aus Er Ha“): das Modell kennt die Buchstaben als Wörter
+      // (v h r t b k s f) UND als Silben (er ha te be ka es; „vau“/„ef“ fehlen). Beide Formen im
+      // Korpus erkennen am besten (gemessen); normalize() fügt sie zu VHT/RH … zusammen.
+      abbrSide: ['v h', 'r h'], abbrTech: ['t', 'b', 'k', 's', 'f'],
+      syl: { r: 'er', h: 'ha', t: 'te', b: 'be', k: 'ka', s: 'es' }
     },
     en: {
       side: ['forehand', 'backhand'],
@@ -53,7 +60,9 @@
       depth: ['short', 'long'], dir: ['diagonal', 'parallel'],
       from: 'from', to: ['to'], or: 'or', range: 'through', times: 'times', num: ['two', 'three', 'four', 'five'],
       join: ['then', 'and'], free: 'free', endless: 'endless', corner: null,
-      extra: ['short serve to short forehand', 'long serve to long backhand']
+      extra: ['short serve to short forehand', 'long serve to long backhand'],
+      abbrSide: ['f h', 'b h'], abbrTech: ['t', 'b', 'c', 'f'],   // „eff aitch tee“ -> FHT
+      syl: { f: 'ef', b: 'bee', t: 'tee', c: 'see' }
     }
   };
 
@@ -91,7 +100,42 @@
       out.push(pick(L.num) + ' ' + L.times + ' ' + fw);
     }
     out.push(L.free); out.push(L.endless);
-    return out.concat(L.extra);
+    return out.concat(L.extra, abbrCorpus(L));
+  }
+
+  // Sätze mit gesprochenen Kürzeln: Technik als Buchstaben („v h t“) bzw. Seite + Schlagwort
+  // („v h topspin“), Positionen als Buchstaben oder ausgeschrieben gemischt.
+  function abbrCorpus(L) {
+    var out = [], n = 0, i, mid = L.pos[2];
+    function pick(arr) { return arr[(n++) % arr.length]; }
+    var P2 = L.abbrSide.concat([mid]), PX = P2.concat(L.pos.slice(0, 2));
+    var strokes = [];
+    L.abbrSide.forEach(function (s) {
+      L.abbrTech.forEach(function (t) { strokes.push(s + ' ' + t); });
+      L.type.forEach(function (t) { strokes.push(s + ' ' + t); });
+    });
+    strokes.forEach(function (st) {
+      out.push(st);
+      L.dir.forEach(function (d) { out.push(st + ' ' + d); });
+      out.push(st + ' ' + L.from + ' ' + pick(PX));
+      out.push(st + ' ' + pick(L.to) + ' ' + pick(PX));
+      out.push(st + ' ' + L.from + ' ' + pick(P2) + ' ' + pick(L.to) + ' ' + pick(P2));
+      out.push(st + ' ' + L.from + ' ' + pick(P2) + ' ' + pick(L.dir));
+      out.push(st + ' ' + pick(L.to) + ' ' + pick(L.depth) + ' ' + pick(P2));
+      out.push(st + ' ' + pick(L.to) + ' ' + pick(P2) + ' ' + L.or + ' ' + pick(P2));
+      out.push(pick(L.num) + ' ' + L.times + ' ' + st + ' ' + pick(L.dir));
+    });
+    for (i = 0; i < strokes.length; i++) {
+      var a = strokes[i], b = strokes[(i * 5 + 2) % strokes.length];
+      out.push(a + ' ' + L.from + ' ' + pick(P2) + ' ' + b + ' ' + L.from + ' ' + pick(P2));
+      out.push(a + ' ' + pick(L.to) + ' ' + pick(P2) + ' ' + pick(L.join) + ' ' + b);
+    }
+    for (i = 0; i < 9; i++) {
+      var fw = pick(P2) + ' ' + pick(P2) + ' ' + pick(P2);
+      out.push(fw); out.push(fw + ' ' + pick(L.join) + ' ' + L.free);
+    }
+    // dieselben Sätze nochmal mit Silben statt Einzelbuchstaben
+    return out.concat(out.map(function (p) { return p.split(' ').map(function (w) { return L.syl[w] || w; }).join(' '); }));
   }
   function grammar(lang) { return corpus(lang).concat(['[unk]']); }
   function lexWords(lang) {
@@ -117,7 +161,27 @@
     t = t.replace(/\b([a-zäöüß]+)\s*mal\b/gi, function (m, w) { var n = NUM[w.toLowerCase()]; return n ? (n + ' mal') : m; });
     t = t.replace(/\b[a-zäöüß]+\b/gi, function (w) { var n = NUM[w.toLowerCase()]; return n != null ? String(n) : w; });
     t = t.replace(/\bschub\b/gi, 'schupf');   // DE-Modell kennt „schupf“ nicht -> als „schub“ erkannt
-    return t.replace(/\s+/g, ' ').trim();
+    return joinLetters(t.replace(/\s+/g, ' ').trim());
+  }
+  // Buchstaben-Kürzel zusammenfügen: „v h t aus r h“ -> „VHT aus RH“, „f h b“ -> „FHB“.
+  // Ein Technik-Buchstabe b/f, auf den „h“ folgt, beginnt die NÄCHSTE Seite („aus v h b h b“ =
+  // „aus VH BHB“). Übrig gebliebene Einzelbuchstaben sind Erkennungsrauschen und fliegen raus.
+  var SYL_BACK = {};
+  Object.keys(LEX).forEach(function (l) { var m = LEX[l].syl; Object.keys(m).forEach(function (k) { SYL_BACK[m[k]] = k; }); });
+  function joinLetters(t) {
+    var toks = t ? t.split(' ').map(function (w) { return SYL_BACK[w.toLowerCase()] || w; }) : [], out = [];
+    for (var i = 0; i < toks.length; i++) {
+      var a = toks[i].toLowerCase(), b = (toks[i + 1] || '').toLowerCase();
+      if (/^[vrfb]$/.test(a) && b === 'h') {
+        var side = a.toUpperCase() + 'H', c = (toks[i + 2] || '').toLowerCase(), d = (toks[i + 3] || '').toLowerCase();
+        if (/^[tkcbfs]$/.test(c) && !(/^[fb]$/.test(c) && d === 'h')) { out.push(side + c.toUpperCase()); i += 2; }
+        else { out.push(side); i += 1; }
+        continue;
+      }
+      if (/^[a-zäöüß]$/i.test(a)) continue;
+      out.push(toks[i]);
+    }
+    return out.join(' ');
   }
   // Snap-Vokabular = alle Grammatik-Wörter (beide Sprachen) + Kürzel/Schreibvarianten. Exakte
   // Treffer bleiben immer; unscharf eingerastet wird nur auf Wörter ab 4 Zeichen (sonst würde

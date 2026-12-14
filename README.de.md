@@ -21,8 +21,9 @@ Kein Account, keine Installation, kein Build — eine einzige statische Seite, k
   Spieler B wird automatisch ergänzt.
 - **Spracheingabe (on‑device, experimentell).** Spieler-A-Sequenz per Mikrofon diktieren — die Erkennung läuft
   **lokal im Browser** (Vosk via WebAssembly, geführt von einer Grammatik typischer Übungs-Sätze),
-  keine Cloud, kein API-Key. Optional; das Modell lädt beim ersten Klick und funktioniert danach
-  offline. Die Bibliothek ist versions-fixiert und per Integritäts-Hash (SRI) geprüft.
+  keine Cloud, kein API-Key. Auch gesprochene Kürzel klappen („Vau Ha Te aus Er Ha“ → `VHT aus RH`).
+  Optional; das Modell lädt beim ersten Klick und funktioniert danach offline. Die Bibliothek ist
+  versions-fixiert und per Integritäts-Hash (SRI) geprüft.
 - **Plausibilitäts-Hinweise.** Widerspricht ein explizites `aus …` dem Ballverlauf (der Ball kommt
   in die RH, in der Zelle steht aber `aus Mitte`), zeigt die Zelle einen sanften Hinweis — gezeichnet
   wird trotzdem.
