@@ -77,6 +77,19 @@ ZIEL     = POSITION [oder [Tiefe] POSITION] …   |   POSITION bis POSITION
 | `2-3 mal RHK in RH` | Schritt 2- bis 3-mal wiederholen |
 | `VHT aus VH in RH oder RHT aus RH in RH` | Spieler A spielt einen von zwei kompletten Schlägen |
 
+## Übung als Link teilen
+
+**Link kopieren** legt die aktuelle Übung in die URL. Wer den Link öffnet, sieht die Übung gezeichnet.
+Die Notation versteht beide Sprachen, deshalb enthält der Link keine Sprache.
+
+| Modus | Link |
+|---|---|
+| Tabelle | `?a=VHT+aus+VH+diagonal&b=Block+in+Mitte&a=…&b=…` (Paare aus Spieler A und B, in Reihenfolge) |
+| Sequenz | `?seq=VH+Mitte+RH&seqb=…` (`seqb` optional) |
+| Balleimer | zusätzlich `&mb=1` |
+
+Gelesen werden höchstens 10 Zeilen und 200 Zeichen pro Feld. `?lang=en` stellt die Sprache ein.
+
 ## Grafik-Legende
 
 - Blauer Pfeil = **Spieler A**, roter Pfeil = **Spieler B**, grau gestrichelt = **Zuspiel** (Balleimer).
@@ -128,6 +141,7 @@ src/
     ├── renderer.js     SVG-Zeichnung (Tisch, Pfeile, Zonen, Balleimer, Labels)
     ├── export.js       PNG-/SVG-Export
     ├── examples.js     Standard-Übung + Beispielkatalog (DE/EN)
+    ├── link.js         Übung als teilbarer Link (ohne DOM)
     ├── voice.js        On-device-Diktat (Vosk, lädt erst beim ersten Klick)
     └── app.js          UI, Live-Validierung, Auto-Render
 tests/                  Node-Testsuite

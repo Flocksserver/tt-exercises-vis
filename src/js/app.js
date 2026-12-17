@@ -135,6 +135,53 @@
 
   function currentSvg() { return dom.svgContainer.querySelector('svg'); }
 
+  // --- Teilen per Link (Deep-Link, Format in link.js) -------------------
+
+  function currentDrill() {
+    if (mode === 'sequence') {
+      return { mode: 'sequence', seqA: dom.seqA.value, seqB: dom.seqB.value, multiball: dom.seqMultiball.checked };
+    }
+    return { mode: 'table', rows: state, multiball: dom.multiball.checked };
+  }
+
+  function shareUrl() {
+    var q = TTV.link.encode(currentDrill());
+    return location.origin + location.pathname + (q ? '?' + q : '');
+  }
+
+  var linkTimer = null;
+  function copyLink() {
+    var url = shareUrl();
+    history.replaceState(null, '', url);   // Adresszeile zeigt die Übung (Fallback ohne Zwischenablage)
+    function feedback(key) {
+      dom.btnLink.textContent = T(key);
+      if (linkTimer) clearTimeout(linkTimer);
+      linkTimer = setTimeout(function () { dom.btnLink.textContent = T('copyLink'); }, 2500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { feedback('linkCopied'); }, function () { feedback('linkInBar'); });
+    } else {
+      feedback('linkInBar');
+    }
+  }
+
+  // Übung aus dem Link laden; true, wenn der Link eine enthielt.
+  function loadFromLink() {
+    var d = TTV.link && TTV.link.decode(location.search);
+    if (!d) return false;
+    if (d.mode === 'sequence') {
+      dom.seqA.value = d.seqA;
+      dom.seqB.value = d.seqB;
+      seqPristine = false;
+      dom.seqMultiball.checked = d.multiball;
+      dom.panelSequence.classList.toggle('hide-b', d.multiball);
+      setMode('sequence');
+    } else {
+      loadRows(d.rows, { multiball: d.multiball }, null);   // null: bei Sprachwechsel nicht überschreiben
+    }
+    return true;
+  }
+
   // --- Eingabe-Tabelle --------------------------------------------------
 
   function makeCell(rowIndex, key) {
@@ -338,6 +385,8 @@
       });
     }
     dom.multiball.addEventListener('change', function () { updateBalleimer(); renderNow(); });
+    dom.btnLink = document.getElementById('btnLink');
+    dom.btnLink.addEventListener('click', copyLink);
     document.getElementById('btnPng').addEventListener('click', function () {
       TTV.exporter.exportPNG(currentSvg(), 'tt-uebung.png', 3);
     });
@@ -361,6 +410,7 @@
     buildExampleButtons();
     dom.seqA.value = defaultSeqText();   // Sequenz-Feld vorbefüllen (Standard-Übung)
     loadRows(defaultRows(), {}, 'default');
+    loadFromLink();
     if (TTV.i18n) TTV.i18n.apply(); else { setYear(); }
     bridgeShellLang();
   }

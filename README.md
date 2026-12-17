@@ -75,6 +75,19 @@ TARGET    = POSITION [or [depth] POSITION] …   |   POSITION through POSITION
 | `2-3 times BHC in BH` | Repeat the step 2–3 times |
 | `FHT from FH to BH or BHT from BH to BH` | Player A plays one of two complete strokes |
 
+## Share a drill as a link
+
+**Copy link** puts the current drill into the URL; opening the link loads and draws it.
+The notation works in both languages, so the link carries no language.
+
+| Mode | Link |
+|---|---|
+| Table | `?a=VHT+aus+VH+diagonal&b=Block+in+Mitte&a=…&b=…` (pairs of player A and B, in order) |
+| Sequence | `?seq=VH+Mitte+RH&seqb=…` (`seqb` optional) |
+| Multiball | add `&mb=1` |
+
+At most 10 rows and 200 characters per cell are read. `?lang=en` sets the language.
+
 ## Diagram legend
 
 - Blue arrow = **Player A**, red arrow = **Player B**, grey dashed = **feed** (multiball).
@@ -126,6 +139,7 @@ src/
     ├── renderer.js     SVG drawing (tables, arrows, zones, multiball, labels)
     ├── export.js       PNG / SVG export
     ├── examples.js     default drill + example catalogue (DE/EN)
+    ├── link.js         drill as a shareable link (DOM-free)
     ├── voice.js        on-device dictation (Vosk, loaded on first use)
     └── app.js          UI, live validation, auto-render
 tests/                  Node test suite
