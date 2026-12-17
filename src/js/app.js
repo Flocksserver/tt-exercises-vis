@@ -291,7 +291,7 @@
     var wrap = document.createElement('td');
     var input = document.createElement('input');
     input.type = 'text';
-    input.className = 'cell-input';
+    input.className = 'tt-input cell-input';
     input.setAttribute('data-key', key);
     input.value = state[rowIndex][key];
     input.setAttribute('autocomplete', 'off');
@@ -337,7 +337,7 @@
       actions.className = 'row-actions';
       var remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'btn-icon';
+      remove.className = 'tt-btn tt-btn--icon';
       remove.textContent = '✕';
       var rmLabel = TTV.i18n ? TTV.i18n.aria('removeRow', i + 1) : 'remove';
       remove.title = rmLabel;
@@ -395,7 +395,7 @@
     EXAMPLES.forEach(function (ex, idx) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn-chip';
+      btn.className = 'tt-chip';
       btn.addEventListener('click', function () { loadRows(exRows(ex), { multiball: ex.multiball }, ex); });
       dom.examples.appendChild(btn);
     });
@@ -403,7 +403,7 @@
   }
 
   function setExampleNames() {
-    var btns = dom.examples.querySelectorAll('.btn-chip');
+    var btns = dom.examples.querySelectorAll('.tt-chip');
     EXAMPLES.forEach(function (ex, idx) {
       if (btns[idx]) btns[idx].textContent = TTV.i18n ? TTV.i18n.exampleName(idx) : ex.name;
     });

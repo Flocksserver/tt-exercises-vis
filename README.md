@@ -132,8 +132,9 @@ post-processing, the plausibility hints and the i18n layer.
 ```
 src/
 ├── index.html          one-pager (tool + legend)
-├── css/style.css
-├── shell/tt-shell.js  TT-Hub header/footer (vendored from Flocksserver/tt-hub)
+├── css/style.css     tool-specific styles only
+├── shell/            TT-Hub design system, vendored from Flocksserver/tt-hub:
+│                     tokens.css, ui.css, fonts/ (Roboto), tt-shell.js (header/footer)
 └── js/
     ├── i18n.js         German/English UI
     ├── notation.js     parser & validator (grammar + synonyms in one LEXICON)
