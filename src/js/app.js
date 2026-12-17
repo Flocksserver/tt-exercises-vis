@@ -230,7 +230,7 @@
       body.appendChild(g);
     }
     area.appendChild(body);
-    area.appendChild(el('footer', 'pc-foot', T('cardFooter') + ' · flocksserver.github.io/tt-exercises-vis'));
+    area.appendChild(el('footer', 'pc-foot', T('cardFooter') + ' · tt.flocksserver.de/training'));
     return true;
   }
 
