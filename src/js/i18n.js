@@ -11,7 +11,7 @@
     de: {
       htmlLang: 'de',
       docTitle: 'Tischtennis-Übungsdesign-Visualisierer',
-      title: '🏓 Tischtennis-Übungsdesign-Visualisierer',
+      title: 'Tischtennis-Übungsdesign-Visualisierer',
       tagline: 'Übungen aus einfacher Textnotation als Tisch-Grafik zeichnen – und als PNG oder SVG exportieren.',
       toolTitle: 'Übung erstellen',
       intro: 'Jede Zeile ist ein Ballwechsel-Schritt. <strong>Spieler A</strong> steht vorne, <strong>Spieler B</strong> hinten. Schreibe pro Feld z. B. <code>VHT aus VH in Mitte</code> – das <code>aus …</code> darf entfallen (<code>VHT in RH</code>), der Ursprung wird dann aus dem Ballverlauf abgeleitet. Mit <code>Frei</code> bzw. <code>endlos</code> endet/läuft die Rally.',
@@ -87,7 +87,6 @@
       fbSupport: 'Willst du meine Arbeit unterstützen? – Schau doch unten bei <strong>„Buy me a coffee“</strong> vorbei.',
       fbDev: 'Bist du Developer:in und willst das Projekt woanders nutzen oder erweitern? – Feel free, unter der <a href="https://github.com/Flocksserver/tt-exercises-vis">MIT-Lizenz</a>.',
       fbHow: 'Rückmeldung per <a href="mailto:flocksserver@gmail.com?subject=TT-Übungsdesign-Visualisierer">Mail</a> oder in den <a href="https://github.com/Flocksserver/tt-exercises-vis/issues">GitHub-Issues</a>.',
-      footer: '© <span id="year">2026</span> Marcel Kaufmann · MIT-Lizenz · frei für jeden Zweck nutzbar. <a href="https://github.com/Flocksserver/tt-exercises-vis">Quellcode auf GitHub</a>',
       marker: { frei: 'frei', endlos: '∞ endlos' },
       depth: { kurz: 'kurz', halblang: 'halblang', lang: 'lang' },
       pos: { VH: 'VH', RH: 'RH', Mitte: 'Mitte', MitteVH: 'Mitte VH', MitteRH: 'Mitte RH', VHweit: 'weite VH', RHweit: 'weite RH' },
@@ -105,7 +104,7 @@
     en: {
       htmlLang: 'en',
       docTitle: 'Table Tennis Drill Designer',
-      title: '🏓 Table Tennis Drill Designer',
+      title: 'Table Tennis Drill Designer',
       tagline: 'Turn simple text notation into table-tennis diagrams – and export them as PNG or SVG.',
       toolTitle: 'Create a drill',
       intro: 'Each row is one rally step. <strong>Player A</strong> is at the front, <strong>Player B</strong> at the back. Per field write e.g. <code>FHT from FH to middle</code> – the <code>from …</code> part is optional (<code>FHT to BH</code>); the origin is then inferred from the ball path. <code>free</code> or <code>endless</code> ends/continues the rally.',
@@ -181,7 +180,6 @@
       fbSupport: 'Want to support my work? – Check out <strong>“Buy me a coffee”</strong> below.',
       fbDev: 'A developer who wants to reuse or extend the project elsewhere? – Feel free, under the <a href="https://github.com/Flocksserver/tt-exercises-vis">MIT licence</a>.',
       fbHow: 'Reach me by <a href="mailto:flocksserver@gmail.com?subject=TT%20Drill%20Designer">email</a> or via <a href="https://github.com/Flocksserver/tt-exercises-vis/issues">GitHub issues</a>.',
-      footer: '© <span id="year">2026</span> Marcel Kaufmann · MIT license · free for any use. <a href="https://github.com/Flocksserver/tt-exercises-vis">Source on GitHub</a>',
       marker: { frei: 'free', endlos: '∞ endless' },
       depth: { kurz: 'short', halblang: 'half-long', lang: 'long' },
       pos: { VH: 'FH', RH: 'BH', Mitte: 'middle', MitteVH: 'middle FH', MitteRH: 'middle BH', VHweit: 'wide FH', RHweit: 'wide BH' },

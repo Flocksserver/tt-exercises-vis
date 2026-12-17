@@ -134,8 +134,9 @@ Plausibilitäts-Hinweise und i18n.
 ```
 src/
 ├── index.html          One-Pager (Werkzeug + Legende)
-├── css/style.css
-├── shell/tt-shell.js  TT-Hub-Kopf-/Fußzeile (übernommen aus Flocksserver/tt-hub)
+├── css/style.css     nur werkzeugeigene Styles
+├── shell/            TT-Hub-Designsystem, übernommen aus Flocksserver/tt-hub:
+│                     tokens.css, ui.css, fonts/ (Roboto), tt-shell.js (Kopf-/Fußzeile)
 └── js/
     ├── i18n.js         Zweisprachigkeit DE/EN
     ├── notation.js     Parser & Validator (Grammatik + Synonyme im LEXICON)
