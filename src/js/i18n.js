@@ -47,7 +47,7 @@
       cardZ: 'Zuspieler',
       cardSeq: 'Sequenz Spieler A',
       cardSeqB: 'Spieler B',
-      cardFooter: 'Erstellt mit dem Drill Designer von TT-Hub',
+      cardFooter: 'Erstellt mit dem Übungsdesigner von TT-Hub',
       linkCopied: 'Link kopiert ✓',
       linkInBar: 'Link steht in der Adresszeile',
       svgEmpty: 'Trage oben eine Übung ein – die Visualisierung erscheint hier.',
