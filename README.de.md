@@ -38,7 +38,7 @@ Kein Account, keine Installation, kein Build — eine einzige statische Seite, k
   zwei Spitzen und Farbverlauf, der am Netz wechselt.
 - **Balleimer-Modus** (Multiball) für Beinarbeits-Übungen mit Zuspiel.
 - **Export** als **PNG** oder **SVG**.
-- **Zweisprachig** (Deutsch / Englisch) per Flaggen-Umschalter — Standard = Browsersprache.
+- **Zweisprachig** (Deutsch / Englisch) per DE/EN-Umschalter in der TT-Hub-Kopfzeile — Standard = Browsersprache.
 - **Keine Abhängigkeiten, kein Build.** Reines HTML/CSS/Vanilla-JS, durch 100+ Tests abgesichert.
 
 ## Notation
@@ -117,6 +117,7 @@ Plausibilitäts-Hinweise und i18n.
 src/
 ├── index.html          One-Pager (Werkzeug + Legende)
 ├── css/style.css
+├── shell/tt-shell.js  TT-Hub-Kopf-/Fußzeile (übernommen aus Flocksserver/tt-hub)
 └── js/
     ├── i18n.js         Zweisprachigkeit DE/EN
     ├── notation.js     Parser & Validator (Grammatik + Synonyme im LEXICON)

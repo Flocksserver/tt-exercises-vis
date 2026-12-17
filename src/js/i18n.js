@@ -1,6 +1,6 @@
 /*
  * i18n.js — Zweisprachigkeit DE/EN.
- * Standard = Browsersprache (alles Nicht-Deutsche -> Englisch), per Flagge umschaltbar,
+ * Standard = Browsersprache (alles Nicht-Deutsche -> Englisch), umschaltbar über die TT-Hub-Kopfzeile (shell/tt-shell.js),
  * Auswahl in localStorage gemerkt. Statische Texte über [data-i18n]/[data-i18n-html];
  * dynamische Teile (Beispiele, SVG-Marker, Fehler) reagieren auf das 'ttv:lang'-Event.
  */
@@ -74,7 +74,7 @@
       depth: { kurz: 'kurz', halblang: 'halblang', lang: 'lang' },
       pos: { VH: 'VH', RH: 'RH', Mitte: 'Mitte', MitteVH: 'Mitte VH', MitteRH: 'Mitte RH', VHweit: 'weite VH', RHweit: 'weite RH' },
       originWarn: 'Hinweis: „aus {0}“ passt nicht zum Ballverlauf – der Ball kommt in {1}.',
-      aria: { playerA: 'Spieler A', playerB: 'Spieler B', removeRow: 'Zeile {0} entfernen', langDe: 'Auf Deutsch umschalten', langEn: 'Auf Englisch umschalten' },
+      aria: { playerA: 'Spieler A', playerB: 'Spieler B', removeRow: 'Zeile {0} entfernen' },
       errors: {
         noTech: 'Es fehlt die Technik (z. B. „VHT“).',
         badTech: 'Ungültige Technik „{0}“ (ein Wort, „/“ für Varianten erlaubt).',
@@ -150,7 +150,7 @@
       depth: { kurz: 'short', halblang: 'half-long', lang: 'long' },
       pos: { VH: 'FH', RH: 'BH', Mitte: 'middle', MitteVH: 'middle FH', MitteRH: 'middle BH', VHweit: 'wide FH', RHweit: 'wide BH' },
       originWarn: 'Note: “from {0}” doesn’t match the ball path – the ball arrives at {1}.',
-      aria: { playerA: 'Player A', playerB: 'Player B', removeRow: 'Remove row {0}', langDe: 'Switch to German', langEn: 'Switch to English' },
+      aria: { playerA: 'Player A', playerB: 'Player B', removeRow: 'Remove row {0}' },
       errors: {
         noTech: 'Technique is missing (e.g. “FHT”).',
         badTech: 'Invalid technique “{0}” (one word, “/” for variants).',
@@ -205,9 +205,6 @@
     [].forEach.call(document.querySelectorAll('[data-i18n]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
     [].forEach.call(document.querySelectorAll('[data-i18n-html]'), function (el) { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
     [].forEach.call(document.querySelectorAll('[data-i18n-placeholder]'), function (el) { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))); });
-    [].forEach.call(document.querySelectorAll('[data-lang-btn]'), function (b) {
-      b.classList.toggle('active', b.getAttribute('data-lang-btn') === lang);
-    });
     document.dispatchEvent(new CustomEvent('ttv:lang', { detail: { lang: lang } }));
   }
 

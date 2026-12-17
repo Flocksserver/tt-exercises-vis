@@ -9,15 +9,14 @@
   <meta property="og:title" content="Tischtennis-Übungsdesign-Visualisierer" />
   <meta property="og:description" content="Tischtennis-Übungen aus Textnotation als Grafik visualisieren." />
   <meta property="og:type" content="website" />
+  <meta name="tt-hub" content="" />
   <link rel="stylesheet" href="css/style.css" />
+  <script type="module" src="shell/tt-shell.js"></script>
 </head>
 <body>
+  <tt-header active="training"></tt-header>
   <header class="site-header">
     <div class="wrap">
-      <div class="lang-switch" role="group" aria-label="Sprache / Language">
-        <button type="button" data-lang-btn="de" title="Deutsch" aria-label="Auf Deutsch umschalten">🇩🇪</button>
-        <button type="button" data-lang-btn="en" title="English" aria-label="Switch to English">🇬🇧</button>
-      </div>
       <h1 data-i18n="title">🏓 Tischtennis-Übungsdesign-Visualisierer</h1>
       <p class="tagline" data-i18n="tagline">Übungen aus einfacher Textnotation als Tisch-Grafik zeichnen – und als PNG oder SVG exportieren.</p>
     </div>
@@ -132,6 +131,7 @@
       </div>
     </div>
   </footer>
+  <tt-footer></tt-footer>
 
   <script src="js/i18n.js"></script>
   <script src="js/notation.js"></script>
