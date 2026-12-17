@@ -2,7 +2,7 @@
 
 > Turn plain text notation into clean table‑tennis drill diagrams — and export them as PNG or SVG.
 
-**[▶️ Live demo](https://flocksserver.github.io/tt-exercises-vis/)** · 🇬🇧 English · [🇩🇪 Deutsch](README.de.md) · MIT licensed
+**[▶️ Live demo](https://tt.flocksserver.de/training/)** · 🇬🇧 English · [🇩🇪 Deutsch](README.de.md) · MIT licensed
 
 ![Example: three tables with forehand/backhand topspin arrows](assets/preview.svg)
 

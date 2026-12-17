@@ -125,11 +125,13 @@ td.row-actions { padding-top: 13px; }
 /* Druck: nur die Trainingskarte, A4 quer. html.print-preview zeigt dasselbe am Bildschirm (Tests). */
 @page { size: A4 landscape; margin: 12mm; }
 @media print {
+  body.tt-app { display: block; height: auto; overflow: visible; }
   body > *:not(#printArea) { display: none !important; }
   body { background: #fff; }
   .print-area { display: block; }
 }
 html.print-preview body > *:not(#printArea) { display: none !important; }
+html.print-preview body.tt-app { display: block; height: auto; overflow: visible; }
 html.print-preview .print-area { display: block; width: 273mm; margin: 0 auto; background: #fff; }
 
 /* The card is paper: fixed light colours, independent of dark mode. */

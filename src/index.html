@@ -3,24 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tischtennis-Übungsdesign-Visualisierer</title>
+  <title>Tischtennis-Übungsdesigner</title>
   <meta name="description" content="Tischtennis-Übungen aus einfacher Textnotation als Tisch-Grafik visualisieren – Ballwege, kurze Bälle, unregelmäßige Platzierung und Bereiche. Export als PNG oder SVG." />
   <meta name="author" content="Marcel Kaufmann" />
-  <meta property="og:title" content="Tischtennis-Übungsdesign-Visualisierer" />
+  <meta property="og:title" content="Tischtennis-Übungsdesigner" />
   <meta property="og:description" content="Tischtennis-Übungen aus Textnotation als Grafik visualisieren." />
   <meta property="og:type" content="website" />
-  <meta name="tt-hub" content="" />
+  <meta name="tt-hub" content="/" />
   <link rel="stylesheet" href="shell/tokens.css" />
   <link rel="stylesheet" href="shell/ui.css" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="module" src="shell/tt-shell.js"></script>
 </head>
-<body data-pillar="training">
+<body class="tt-app" data-pillar="training">
   <tt-header active="training"></tt-header>
+  <div class="tt-app-content">
   <section class="tt-hero">
     <div class="tt-wrap tt-wrap--tool">
-      <span class="tt-tag">Drill Designer</span>
-      <h1 data-i18n="title">Tischtennis-Übungsdesign-Visualisierer</h1>
+      <span class="tt-tag" data-i18n="appName">Übungsdesigner</span>
+      <h1 data-i18n="title">Tischtennis-Übungsdesigner</h1>
       <p data-i18n="tagline">Übungen aus einfacher Textnotation als Tisch-Grafik zeichnen – und als PNG oder SVG exportieren.</p>
     </div>
   </section>
@@ -139,8 +140,9 @@
       <p class="muted" data-i18n-html="fbHow"></p>
     </section>
   </main>
+  </div>
 
-  <tt-footer></tt-footer>
+  <tt-footer compact></tt-footer>
 
   <div id="printArea" class="print-area" aria-hidden="true"></div>
 
