@@ -53,12 +53,22 @@
     renderNow();
   }
 
-  // Lokalisierte aria-labels der Flaggen-Buttons (Screenreader).
-  function setLangLabels() {
-    if (!TTV.i18n) return;
-    var de = document.querySelector('[data-lang-btn="de"]'), en = document.querySelector('[data-lang-btn="en"]');
-    if (de) de.setAttribute('aria-label', TTV.i18n.aria('langDe'));
-    if (en) en.setAttribute('aria-label', TTV.i18n.aria('langEn'));
+  // Sprache mit der TT-Hub-Kopfzeile (shell/tt-shell.js) koppeln: deren
+  // DE/EN-Umschalter ersetzt die frueheren Flaggen. Beide Richtungen, ohne Schleife.
+  function bridgeShellLang() {
+    var shell = window.TTShell;
+    if (!shell || !TTV.i18n) return;
+    window.addEventListener('tt-lang', function (e) {
+      if (e.detail && e.detail.lang !== TTV.i18n.lang) TTV.i18n.setLang(e.detail.lang);
+    });
+    document.addEventListener('ttv:lang', function (e) {
+      if (e.detail && shell.getLang() !== e.detail.lang) shell.setLang(e.detail.lang);
+    });
+    if (shell.hasPreference()) {
+      if (shell.getLang() !== TTV.i18n.lang) TTV.i18n.setLang(shell.getLang());
+    } else if (shell.getLang() !== TTV.i18n.lang) {
+      shell.setLang(TTV.i18n.lang);
+    }
   }
 
   function buildParsedRows() {
@@ -256,7 +266,6 @@
 
   function onLangChange() {
     setExampleNames();
-    setLangLabels();
     setYear();
     if (dom.seqA && seqPristine) dom.seqA.value = defaultSeqText();   // Sequenz mit-übersetzen
     // unveränderte Standard-/Beispiel-Inhalte in der neuen Sprache neu laden
@@ -346,16 +355,14 @@
       }
     });
 
-    // Sprachumschalter (Flaggen) + Reaktion auf Sprachwechsel
-    [].forEach.call(document.querySelectorAll('[data-lang-btn]'), function (b) {
-      b.addEventListener('click', function () { if (TTV.i18n) TTV.i18n.setLang(b.getAttribute('data-lang-btn')); });
-    });
+    // Reaktion auf Sprachwechsel (Umschalter sitzt in der TT-Hub-Kopfzeile)
     document.addEventListener('ttv:lang', onLangChange);
 
     buildExampleButtons();
     dom.seqA.value = defaultSeqText();   // Sequenz-Feld vorbefüllen (Standard-Übung)
     loadRows(defaultRows(), {}, 'default');
     if (TTV.i18n) TTV.i18n.apply(); else { setYear(); }
+    bridgeShellLang();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
