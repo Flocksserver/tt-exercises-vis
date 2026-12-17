@@ -75,6 +75,11 @@ TARGET    = POSITION [or [depth] POSITION] …   |   POSITION through POSITION
 | `2-3 times BHC in BH` | Repeat the step 2–3 times |
 | `FHT from FH to BH or BHT from BH to BH` | Player A plays one of two complete strokes |
 
+## Print a training card
+
+Under **Print a training card** you can add a title, a duration and a goal (all optional).
+The card prints on A4 landscape with the diagram, the notation and your notes; Ctrl+P prints the same card.
+
 ## Share a drill as a link
 
 **Copy link** puts the current drill into the URL; opening the link loads and draws it.

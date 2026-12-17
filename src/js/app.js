@@ -135,6 +135,109 @@
 
   function currentSvg() { return dom.svgContainer.querySelector('svg'); }
 
+  // --- Trainingskarte (Druckansicht, CSS @media print) ------------------
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Titel: eigener Titel, sonst Name des unveränderten Beispiels, sonst „Übung“.
+  function cardTitle() {
+    var own = dom.cardTitle.value.trim();
+    if (own) return own;
+    if (mode === 'table' && pristine && pristine !== 'default') {
+      var idx = EXAMPLES.indexOf(pristine);
+      if (idx >= 0 && TTV.i18n) return TTV.i18n.exampleName(idx);
+    }
+    return T('cardUntitled');
+  }
+
+  function cardNotation() {
+    var box = el('div', 'pc-notation');
+    var d = currentDrill();
+    if (d.mode === 'sequence') {
+      box.appendChild(el('h2', null, T('cardSeq')));
+      box.appendChild(el('pre', null, d.seqA.trim()));
+      if (!d.multiball && d.seqB.trim()) {
+        box.appendChild(el('h2', null, T('cardSeqB')));
+        box.appendChild(el('pre', null, d.seqB.trim()));
+      }
+      return box;
+    }
+    var table = el('table');
+    var head = el('tr');
+    head.appendChild(el('th', null, '#'));
+    head.appendChild(el('th', null, T('cardA')));
+    if (!d.multiball) head.appendChild(el('th', null, T('cardB')));
+    table.appendChild(head);
+    d.rows.forEach(function (r, i) {
+      if (!r.a.trim() && (d.multiball || !r.b.trim())) return;
+      var tr = el('tr');
+      tr.appendChild(el('td', null, String(i + 1)));
+      tr.appendChild(el('td', null, r.a));
+      if (!d.multiball) tr.appendChild(el('td', null, r.b));
+      table.appendChild(tr);
+    });
+    box.appendChild(table);
+    if (d.multiball) box.appendChild(el('p', 'pc-meta', T('cardZ') + ': ' + T('balleimer')));
+    return box;
+  }
+
+  // Eigene IDs für die Kopie: sonst zeigen url(#…)-Verweise (Pfeilspitzen, Clip-Pfade) auf die
+  // Originale im ausgeblendeten Teil der Seite, und Linien fehlen im Druck.
+  function uniqueIds(root, prefix) {
+    var map = {};
+    [root].concat([].slice.call(root.querySelectorAll('[id]'))).forEach(function (n) {
+      if (!n.id) return;
+      map[n.id] = prefix + n.id;
+      n.id = map[n.id];
+    });
+    [root].concat([].slice.call(root.querySelectorAll('*'))).forEach(function (n) {
+      [].slice.call(n.attributes).forEach(function (at) {
+        var v = at.value.replace(/url\(#([^)]+)\)/g, function (m, id) { return map[id] ? 'url(#' + map[id] + ')' : m; });
+        if (/^#/.test(v) && map[v.slice(1)]) v = '#' + map[v.slice(1)];
+        if (v !== at.value) n.setAttribute(at.name, v);
+      });
+    });
+    return root;
+  }
+
+  // Baut die Druckansicht aus dem aktuellen Stand (auch bei Strg+P über „beforeprint“).
+  function buildPrintCard() {
+    var area = dom.printArea;
+    area.innerHTML = '';
+    var svg = currentSvg();
+    if (!svg) return false;
+    var head = el('header', 'pc-head');
+    head.appendChild(el('h1', null, cardTitle()));
+    var dur = dom.cardDuration.value.trim();
+    if (dur) head.appendChild(el('span', 'pc-duration', '⏱ ' + dur));
+    area.appendChild(head);
+    var fig = el('div', 'pc-figure');
+    var clone = uniqueIds(svg.cloneNode(true), 'pc-');
+    fig.appendChild(clone);
+    area.appendChild(fig);
+    var body = el('div', 'pc-body');
+    body.appendChild(cardNotation());
+    var goal = dom.cardGoal.value.trim();
+    if (goal) {
+      var g = el('div', 'pc-goal');
+      g.appendChild(el('h2', null, T('cardGoal')));
+      g.appendChild(el('p', null, goal));
+      body.appendChild(g);
+    }
+    area.appendChild(body);
+    area.appendChild(el('footer', 'pc-foot', T('cardFooter') + ' · flocksserver.github.io/tt-exercises-vis'));
+    return true;
+  }
+
+  function printCard() {
+    if (buildPrintCard()) window.print();
+  }
+
   // --- Teilen per Link (Deep-Link, Format in link.js) -------------------
 
   function currentDrill() {
@@ -385,6 +488,12 @@
       });
     }
     dom.multiball.addEventListener('change', function () { updateBalleimer(); renderNow(); });
+    dom.printArea = document.getElementById('printArea');
+    dom.cardTitle = document.getElementById('cardTitle');
+    dom.cardGoal = document.getElementById('cardGoal');
+    dom.cardDuration = document.getElementById('cardDuration');
+    document.getElementById('btnPrint').addEventListener('click', printCard);
+    window.addEventListener('beforeprint', buildPrintCard);
     dom.btnLink = document.getElementById('btnLink');
     dom.btnLink.addEventListener('click', copyLink);
     document.getElementById('btnPng').addEventListener('click', function () {
