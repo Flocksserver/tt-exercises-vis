@@ -1,160 +1,18 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tischtennis-Übungsdesign-Visualisierer</title>
-  <meta name="description" content="Tischtennis-Übungen aus einfacher Textnotation als Tisch-Grafik visualisieren – Ballwege, kurze Bälle, unregelmäßige Platzierung und Bereiche. Export als PNG oder SVG." />
-  <meta name="author" content="Marcel Kaufmann" />
-  <meta property="og:title" content="Tischtennis-Übungsdesign-Visualisierer" />
-  <meta property="og:description" content="Tischtennis-Übungen aus Textnotation als Grafik visualisieren." />
-  <meta property="og:type" content="website" />
-  <meta name="tt-hub" content="" />
-  <link rel="stylesheet" href="shell/tokens.css" />
-  <link rel="stylesheet" href="shell/ui.css" />
-  <link rel="stylesheet" href="css/style.css" />
-  <script type="module" src="shell/tt-shell.js"></script>
+  <meta charset="utf-8">
+  <title>Übungsdesigner – umgezogen</title>
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://tt.flocksserver.de/training/">
+  <meta http-equiv="refresh" content="0; url=https://tt.flocksserver.de/training/">
+  <script>
+    // The Drill Designer moved to TT-Hub; keep the drill in the link (?a=…&b=…, ?seq=…).
+    location.replace("https://tt.flocksserver.de/training/" + location.search + location.hash);
+  </script>
 </head>
-<body data-pillar="training">
-  <tt-header active="training"></tt-header>
-  <section class="tt-hero">
-    <div class="tt-wrap tt-wrap--tool">
-      <span class="tt-tag">Drill Designer</span>
-      <h1 data-i18n="title">Tischtennis-Übungsdesign-Visualisierer</h1>
-      <p data-i18n="tagline">Übungen aus einfacher Textnotation als Tisch-Grafik zeichnen – und als PNG oder SVG exportieren.</p>
-    </div>
-  </section>
-
-  <main class="tt-main tt-wrap tt-wrap--tool">
-    <!-- Werkzeug -->
-    <section class="tt-card" aria-labelledby="tool-title">
-      <h2 id="tool-title" data-i18n="toolTitle">Übung erstellen</h2>
-      <p class="muted" data-i18n-html="intro">
-        Jede Zeile ist ein Ballwechsel-Schritt. <strong>Spieler A</strong> steht vorne,
-        <strong>Spieler B</strong> hinten. Schreibe pro Feld z. B. <code>VHT aus VH in Mitte</code>
-        – das <code>aus …</code> darf entfallen (<code>VHT in RH</code>), der Ursprung wird dann
-        aus dem Ballverlauf abgeleitet. Mit <code>Frei</code> bzw. <code>endlos</code> endet/läuft die Rally.
-      </p>
-
-      <div class="tt-tabs" role="tablist" id="modeTabs">
-        <button type="button" class="tt-tab" id="tab-table" role="tab" aria-selected="true" aria-controls="panel-table" data-mode-btn="table" data-i18n="modeTable">Tabelle</button>
-        <button type="button" class="tt-tab" id="tab-sequence" role="tab" aria-selected="false" aria-controls="panel-sequence" tabindex="-1" data-mode-btn="sequence" data-i18n="modeSequence">Sequenz</button>
-      </div>
-
-      <div id="panel-table" role="tabpanel" aria-labelledby="tab-table">
-        <div class="examples-bar">
-          <span class="examples-label" data-i18n="examplesLabel">Beispiele:</span>
-          <div id="examples" class="examples"></div>
-        </div>
-
-        <div class="table-scroll">
-          <table class="input-table">
-            <thead>
-              <tr>
-                <th class="row-num">#</th>
-                <th data-i18n-html="colA">Spieler A <span class="muted">(vorne)</span></th>
-                <th id="headB">Spieler B <span class="muted">(hinten)</span></th>
-                <th class="row-actions"></th>
-              </tr>
-            </thead>
-            <tbody id="rowsBody"></tbody>
-          </table>
-        </div>
-
-        <div class="tt-actions toolbar">
-          <button type="button" id="addRow" class="tt-btn tt-btn--sm" data-i18n="addRow">+ Zeile</button>
-          <label class="tt-check"><input type="checkbox" id="multiball" /> <span data-i18n="balleimer">Balleimer (Zuspiel)</span></label>
-        </div>
-      </div>
-
-      <div id="panel-sequence" role="tabpanel" aria-labelledby="tab-sequence" hidden>
-        <p class="muted" data-i18n-html="seqIntro"></p>
-        <label class="tt-field">
-          <span class="tt-label" data-i18n="seqAlabel">Spieler A – Sequenz</span>
-          <textarea id="seqA" class="tt-input" rows="4" autocomplete="off" spellcheck="false" data-i18n-placeholder="seqPlaceholderA"></textarea>
-        </label>
-        <div class="voice-row" id="voiceRow" hidden>
-          <button type="button" id="btnVoice" class="tt-btn tt-btn--sm btn-voice"><span aria-hidden="true">🎤</span> <span data-i18n="voiceBtn">Diktieren</span></button>
-          <span class="badge-exp" data-i18n="voiceExp">experimentell</span>
-          <span class="voice-status" id="voiceStatus" aria-live="polite"></span>
-        </div>
-        <span class="cell-error" id="seqError" aria-live="polite"></span>
-        <label class="tt-field seq-field-b">
-          <span class="tt-label" data-i18n="seqBlabel">Spieler B – optional</span>
-          <textarea id="seqB" class="tt-input" rows="4" autocomplete="off" spellcheck="false" data-i18n-placeholder="seqPlaceholderB"></textarea>
-        </label>
-        <div class="tt-actions toolbar">
-          <label class="tt-check"><input type="checkbox" id="seqMultiball" /> <span data-i18n="balleimer">Balleimer (Zuspiel)</span></label>
-        </div>
-      </div>
-
-      <div id="svgContainer" class="tt-paper svg-container"></div>
-
-      <div class="tt-actions toolbar">
-        <button type="button" id="btnReset" class="tt-btn" data-i18n="reset">Zurücksetzen</button>
-        <span class="tt-spacer"></span>
-        <button type="button" id="btnLink" class="tt-btn" data-i18n="copyLink">Link kopieren</button>
-        <button type="button" id="btnPng" class="tt-btn tt-btn--primary" data-i18n="exportPng">PNG exportieren</button>
-        <button type="button" id="btnSvg" class="tt-btn" data-i18n="exportSvg">SVG exportieren</button>
-      </div>
-
-      <details class="tt-details card-fields" id="cardFields">
-        <summary data-i18n="cardSummary">Trainingskarte</summary>
-        <p class="muted" data-i18n="cardIntro">Für den Ausdruck: A4 quer mit Grafik, Notation und deinen Angaben. Alle Felder sind optional.</p>
-        <div class="card-grid">
-          <label class="tt-field"><span class="tt-label" data-i18n="cardTitle">Titel</span>
-            <input type="text" id="cardTitle" class="tt-input" maxlength="80" autocomplete="off"></label>
-          <label class="tt-field"><span class="tt-label" data-i18n="cardDuration">Dauer</span>
-            <input type="text" id="cardDuration" class="tt-input" maxlength="40" autocomplete="off" data-i18n-placeholder="cardDurationPh"></label>
-        </div>
-        <label class="tt-field"><span class="tt-label" data-i18n="cardGoal">Ziel und Hinweise</span>
-          <textarea id="cardGoal" class="tt-input" rows="3" maxlength="600" data-i18n-placeholder="cardGoalPh"></textarea></label>
-        <div class="tt-actions toolbar">
-          <span class="tt-spacer"></span>
-          <button type="button" id="btnPrint" class="tt-btn tt-btn--primary" data-i18n="printCard">Trainingskarte drucken</button>
-        </div>
-      </details>
-    </section>
-
-    <!-- Notation / Legende -->
-    <section class="tt-card" aria-labelledby="legend-title">
-      <h2 id="legend-title" data-i18n-html="legendTitle">Notation &amp; Legende</h2>
-
-      <div class="legend-grid">
-        <div data-i18n-html="legBasics"></div>
-        <div data-i18n-html="legExt"></div>
-        <div data-i18n-html="legGraphic"></div>
-      </div>
-    </section>
-
-    <!-- Mitmachen & Feedback -->
-    <section class="tt-card" aria-labelledby="feedback-title">
-      <h2 id="feedback-title" data-i18n="feedbackTitle">Mitmachen &amp; Feedback</h2>
-      <ul class="feedback-list">
-        <li data-i18n-html="fbUse"></li>
-        <li data-i18n-html="fbBug"></li>
-        <li data-i18n-html="fbSupport"></li>
-        <li data-i18n-html="fbDev"></li>
-      </ul>
-      <p class="muted" data-i18n-html="fbHow"></p>
-    </section>
-  </main>
-
-  <tt-footer></tt-footer>
-
-  <div id="printArea" class="print-area" aria-hidden="true"></div>
-
-  <script src="js/i18n.js"></script>
-  <script src="js/notation.js"></script>
-  <script src="js/geometry.js"></script>
-  <script src="js/resolver.js"></script>
-  <script src="js/replies.js"></script>
-  <script src="js/sequence.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/export.js"></script>
-  <script src="js/examples.js"></script>
-  <script src="js/link.js"></script>
-  <script src="js/voice.js"></script>
-  <script src="js/app.js"></script>
+<body>
+  <p>Der Übungsdesigner ist umgezogen: <a href="https://tt.flocksserver.de/training/">tt.flocksserver.de/training</a></p>
+  <p>The Drill Designer has moved: <a href="https://tt.flocksserver.de/training/">tt.flocksserver.de/training</a></p>
 </body>
 </html>
