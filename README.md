@@ -36,7 +36,7 @@ No accounts, no install, no build step — a single static page that runs entire
   two‑headed line with a colour gradient that switches at the net.
 - **Ball‑feeder (multiball) mode** for one‑player footwork drills (in both input modes).
 - **Export** the diagram as **PNG** or **SVG**.
-- **Bilingual UI** (German / English) with a flag switch — defaults to your browser language.
+- **Bilingual UI** (German / English) with the DE/EN switch in the TT-Hub header — defaults to your browser language.
 - **Zero dependencies, no build.** Plain HTML/CSS/vanilla JS. Covered by 100+ unit tests.
 
 ## Notation
@@ -60,7 +60,7 @@ TARGET    = POSITION [or [depth] POSITION] …   |   POSITION through POSITION
 - **`free`** ends the rally, **`endless`** marks a continuous drill.
 - **Bilingual notation.** The parser accepts English **and** German keywords interchangeably —
   `FH/BH` or `VH/RH`, `from/aus`, `to/in`, `or/oder`, `through/bis`, `times/mal`, `whole table /
-  ganzer Tisch`, … Switch the UI language with the flags; the examples follow.
+  ganzer Tisch`, … Switch the UI language in the header (DE/EN); the examples follow.
 
 ### Examples
 
@@ -115,6 +115,7 @@ post-processing, the plausibility hints and the i18n layer.
 src/
 ├── index.html          one-pager (tool + legend)
 ├── css/style.css
+├── shell/tt-shell.js  TT-Hub header/footer (vendored from Flocksserver/tt-hub)
 └── js/
     ├── i18n.js         German/English UI
     ├── notation.js     parser & validator (grammar + synonyms in one LEXICON)
