@@ -10,8 +10,9 @@
   var DICT = {
     de: {
       htmlLang: 'de',
-      docTitle: 'Tischtennis-Übungsdesign-Visualisierer',
-      title: 'Tischtennis-Übungsdesign-Visualisierer',
+      docTitle: 'Tischtennis-Übungsdesigner',
+      appName: 'Übungsdesigner',
+      title: 'Tischtennis-Übungsdesigner',
       tagline: 'Übungen aus einfacher Textnotation als Tisch-Grafik zeichnen – und als PNG oder SVG exportieren.',
       toolTitle: 'Übung erstellen',
       intro: 'Jede Zeile ist ein Ballwechsel-Schritt. <strong>Spieler A</strong> steht vorne, <strong>Spieler B</strong> hinten. Schreibe pro Feld z. B. <code>VHT aus VH in Mitte</code> – das <code>aus …</code> darf entfallen (<code>VHT in RH</code>), der Ursprung wird dann aus dem Ballverlauf abgeleitet. Mit <code>Frei</code> bzw. <code>endlos</code> endet/läuft die Rally.',
@@ -86,7 +87,7 @@
       fbBug: 'Hast du einen Fehler gefunden oder vermisst du ein Feature? – Gib mir gerne Rückmeldung.',
       fbSupport: 'Willst du meine Arbeit unterstützen? – Schau doch unten bei <strong>„Buy me a coffee“</strong> vorbei.',
       fbDev: 'Bist du Developer:in und willst das Projekt woanders nutzen oder erweitern? – Feel free, unter der <a href="https://github.com/Flocksserver/tt-exercises-vis">MIT-Lizenz</a>.',
-      fbHow: 'Rückmeldung per <a href="mailto:flocksserver@gmail.com?subject=TT-Übungsdesign-Visualisierer">Mail</a> oder in den <a href="https://github.com/Flocksserver/tt-exercises-vis/issues">GitHub-Issues</a>.',
+      fbHow: 'Rückmeldung per <a href="mailto:flocksserver@gmail.com?subject=TT-Übungsdesigner">Mail</a> oder in den <a href="https://github.com/Flocksserver/tt-exercises-vis/issues">GitHub-Issues</a>.',
       marker: { frei: 'frei', endlos: '∞ endlos' },
       depth: { kurz: 'kurz', halblang: 'halblang', lang: 'lang' },
       pos: { VH: 'VH', RH: 'RH', Mitte: 'Mitte', MitteVH: 'Mitte VH', MitteRH: 'Mitte RH', VHweit: 'weite VH', RHweit: 'weite RH' },
@@ -104,6 +105,7 @@
     en: {
       htmlLang: 'en',
       docTitle: 'Table Tennis Drill Designer',
+      appName: 'Drill Designer',
       title: 'Table Tennis Drill Designer',
       tagline: 'Turn simple text notation into table-tennis diagrams – and export them as PNG or SVG.',
       toolTitle: 'Create a drill',

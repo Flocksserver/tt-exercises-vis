@@ -1,0 +1,50 @@
+name: Deploy
+
+# Tests every change; main goes live on TT-Hub at https://tt.flocksserver.de/training/.
+# The deploy key can only write to the training folder on the server (rrsync).
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: tt-hub
+      url: https://tt.flocksserver.de/training/
+    steps:
+      - uses: actions/checkout@v7
+      - name: Copy src/ to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -rlz --delete --checksum -e "ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes" src/ marcel@5.222.132.137:
+      - name: Check
+        run: |
+          for i in $(seq 1 10); do curl -fsS -o /dev/null https://tt.flocksserver.de/training/ && exit 0; sleep 3; done; exit 1

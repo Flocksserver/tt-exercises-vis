@@ -1,8 +1,8 @@
-# 🏓 Tischtennis-Übungsdesign-Visualisierer
+# 🏓 Tischtennis-Übungsdesigner
 
 > Übungen aus einfacher Textnotation als saubere Tisch-Grafik zeichnen — und als PNG oder SVG exportieren.
 
-**[▶️ Live-Demo](https://flocksserver.github.io/tt-exercises-vis/)** · 🇩🇪 Deutsch · [🇬🇧 English](README.md) · MIT-Lizenz
+**[▶️ Live-Demo](https://tt.flocksserver.de/training/)** · 🇩🇪 Deutsch · [🇬🇧 English](README.md) · MIT-Lizenz
 
 ![Beispiel: drei Tische mit Vorhand-/Rückhand-Topspin-Pfeilen](assets/preview.de.svg)
 
