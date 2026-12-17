@@ -259,3 +259,38 @@ code {
   .row-actions { width: 30px; }
   .site-footer .bmc { margin-left: 0; }
 }
+
+/* --- Trainingskarte ------------------------------------------------------ */
+.card-fields { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.card-fields summary { cursor: pointer; font-weight: 600; color: var(--green-dark); }
+.card-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 0 14px; }
+@media (max-width: 560px) { .card-grid { grid-template-columns: 1fr; } }
+.print-area { display: none; }
+
+/* Druck: nur die Trainingskarte, A4 quer. html.print-preview zeigt dasselbe am Bildschirm (Tests). */
+@page { size: A4 landscape; margin: 12mm; }
+@media print {
+  body > *:not(#printArea) { display: none !important; }
+  body { background: #fff; }
+  .print-area { display: block; }
+}
+html.print-preview body > *:not(#printArea) { display: none !important; }
+html.print-preview .print-area { display: block; width: 273mm; margin: 0 auto; background: #fff; }
+
+.print-area { color: #000; font-size: 11pt; }
+.pc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  border-bottom: 2px solid var(--green); padding-bottom: 4px; margin-bottom: 6mm; }
+.pc-head h1 { margin: 0; font-size: 20pt; }
+.pc-duration { font-size: 12pt; white-space: nowrap; }
+.pc-figure { text-align: center; }
+.pc-figure svg { max-width: 100%; height: auto; max-height: 105mm; }
+.pc-body { display: flex; gap: 10mm; margin-top: 6mm; break-inside: avoid; }
+.pc-notation, .pc-goal { flex: 1; }
+.pc-body h2 { font-size: 11pt; margin: 0 0 2mm; color: var(--green-dark); }
+.pc-notation table { border-collapse: collapse; width: 100%; }
+.pc-notation th, .pc-notation td { border-bottom: 1px solid #ccc; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+.pc-notation th { font-size: 9.5pt; color: #444; }
+.pc-notation pre { font-family: inherit; white-space: pre-wrap; margin: 0 0 3mm; }
+.pc-goal p { white-space: pre-wrap; margin: 0; }
+.pc-meta { color: #444; font-size: 9.5pt; }
+.pc-foot { margin-top: 6mm; font-size: 8.5pt; color: #666; text-align: right; }
