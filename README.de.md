@@ -77,6 +77,11 @@ ZIEL     = POSITION [oder [Tiefe] POSITION] …   |   POSITION bis POSITION
 | `2-3 mal RHK in RH` | Schritt 2- bis 3-mal wiederholen |
 | `VHT aus VH in RH oder RHT aus RH in RH` | Spieler A spielt einen von zwei kompletten Schlägen |
 
+## Trainingskarte drucken
+
+Unter **Trainingskarte drucken** lassen sich Titel, Dauer und Ziel eintragen (alles optional).
+Gedruckt wird A4 quer mit Grafik, Notation und deinen Angaben; Strg+P druckt dieselbe Karte.
+
 ## Übung als Link teilen
 
 **Link kopieren** legt die aktuelle Übung in die URL. Wer den Link öffnet, sieht die Übung gezeichnet.
