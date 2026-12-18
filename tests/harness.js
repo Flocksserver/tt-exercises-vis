@@ -40,7 +40,7 @@ function loadTTV() {
   ctx.Date = Date;
   ctx.URLSearchParams = URLSearchParams;
   vm.createContext(ctx);
-  ['notation', 'geometry', 'resolver', 'replies', 'sequence', 'examples', 'renderer', 'link'].forEach(function (f) {
+  ['notation', 'geometry', 'resolver', 'replies', 'sequence', 'examples', 'renderer', 'link', 'live'].forEach(function (f) {
     const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f + '.js'), 'utf8');
     vm.runInContext(code, ctx, { filename: f + '.js' });
   });
