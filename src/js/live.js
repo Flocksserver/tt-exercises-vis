@@ -102,13 +102,25 @@
     if (source) { source.close(); source = null; }
   }
 
+  // Öffnet den Push-Kanal; sein erstes Ereignis ist der aktuelle Stand, eine eigene Abfrage
+  // vorher spart sich die Seite (ein Hin und Zurück weniger bis zur ersten Zeichnung).
   function connect() {
     disconnect();
+    var received = false;
     source = new EventSource(api + code + '/events');
-    source.addEventListener('drill', function (e) { show(JSON.parse(e.data)); });
+    source.addEventListener('drill', function (e) { received = true; show(JSON.parse(e.data)); });
     source.addEventListener('end', function () { disconnect(); setState('ended'); });
     source.onerror = function () {
       if (state === 'ended') return;
+      if (!received) {
+        // noch nichts angekommen: unbekannter Code (404) oder keine Verbindung?
+        disconnect();
+        check(code).then(function (s) {
+          if (!s) showEntry(T('liveUnknownLong'), true, code);
+          else { setState('reconnecting'); retry = setTimeout(connect, 2000); }
+        }, function () { setState('reconnecting'); retry = setTimeout(connect, 5000); });
+        return;
+      }
       setState('reconnecting');
       if (source.readyState !== EventSource.CLOSED) return;   // der Browser verbindet selbst neu
       // geschlossen (z. B. 404 nach einem Neustart des Servers): nachsehen, ob es den Code noch gibt
@@ -128,12 +140,8 @@
     dom.bar.hidden = false;
     setState('connecting');
     keepAwake();
-    if (first) { show(first); connect(); return; }
-    check(c).then(function (s) {
-      if (!s) { showEntry(T('liveUnknownLong'), true); return; }
-      show(s);
-      connect();
-    }, function () { setState('reconnecting'); retry = setTimeout(function () { follow(c); }, 5000); });
+    if (first) show(first);
+    connect();
   }
 
   // --- Code eingeben ---------------------------------------------------------
