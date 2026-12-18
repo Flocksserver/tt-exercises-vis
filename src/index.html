@@ -34,22 +34,34 @@
         <strong class="live-label">Live</strong>
         <span class="live-code"></span>
         <span class="live-status"></span>
-        <a class="live-other" href="/live/">Anderer Code</a>
+        <button type="button" class="live-other tt-btn tt-btn--sm tt-btn--quiet" data-i18n="liveOther">Anderer Code</button>
       </div>
-      <h2 id="tool-title" data-i18n="toolTitle">Übung erstellen</h2>
-      <p class="muted" data-i18n-html="intro">
+      <form id="liveEntry" class="live-entry" hidden novalidate>
+        <span class="tt-tag" data-i18n="liveEntryTag">Live-Zeichnen</span>
+        <h2 data-i18n="liveEntryTitle">Code eingeben</h2>
+        <p class="muted" data-i18n="liveEntryIntro">Beschreib deinem Assistenten eine Übung – er nennt dir einen Code mit sechs Ziffern. Hier eingeben, und die Übung wird gezeichnet, während du sprichst.</p>
+        <label class="tt-label" for="liveCodeInput" data-i18n="liveCodeLabel">Code</label>
+        <input id="liveCodeInput" class="tt-input live-code-input" type="text" inputmode="numeric" autocomplete="off"
+               maxlength="7" placeholder="000 000" aria-describedby="liveEntryMsg">
+        <p id="liveEntryMsg" class="live-entry-msg" role="status" aria-live="polite"></p>
+        <button type="submit" class="tt-btn tt-btn--primary" data-i18n="liveWatch">Live ansehen</button>
+        <p class="muted live-entry-how" data-i18n-html="liveEntryHow"></p>
+      </form>
+      <h2 id="liveTitle" class="live-title" hidden></h2>
+      <h2 id="tool-title" class="edit-only" data-i18n="toolTitle">Übung erstellen</h2>
+      <p class="muted edit-only" data-i18n-html="intro">
         Jede Zeile ist ein Ballwechsel-Schritt. <strong>Spieler A</strong> steht vorne,
         <strong>Spieler B</strong> hinten. Schreibe pro Feld z. B. <code>VHT aus VH in Mitte</code>
         – das <code>aus …</code> darf entfallen (<code>VHT in RH</code>), der Ursprung wird dann
         aus dem Ballverlauf abgeleitet. Mit <code>Frei</code> bzw. <code>endlos</code> endet/läuft die Rally.
       </p>
 
-      <div class="tt-tabs" role="tablist" id="modeTabs">
+      <div class="tt-tabs edit-only" role="tablist" id="modeTabs">
         <button type="button" class="tt-tab" id="tab-table" role="tab" aria-selected="true" aria-controls="panel-table" data-mode-btn="table" data-i18n="modeTable">Tabelle</button>
         <button type="button" class="tt-tab" id="tab-sequence" role="tab" aria-selected="false" aria-controls="panel-sequence" tabindex="-1" data-mode-btn="sequence" data-i18n="modeSequence">Sequenz</button>
       </div>
 
-      <div id="panel-table" role="tabpanel" aria-labelledby="tab-table">
+      <div id="panel-table" class="edit-only" role="tabpanel" aria-labelledby="tab-table">
         <div class="examples-bar">
           <span class="examples-label" data-i18n="examplesLabel">Beispiele:</span>
           <div id="examples" class="examples"></div>
@@ -75,7 +87,7 @@
         </div>
       </div>
 
-      <div id="panel-sequence" role="tabpanel" aria-labelledby="tab-sequence" hidden>
+      <div id="panel-sequence" class="edit-only" role="tabpanel" aria-labelledby="tab-sequence" hidden>
         <p class="muted" data-i18n-html="seqIntro"></p>
         <label class="tt-field">
           <span class="tt-label" data-i18n="seqAlabel">Spieler A – Sequenz</span>
@@ -99,14 +111,19 @@
       <div id="svgContainer" class="tt-paper svg-container"></div>
 
       <div class="tt-actions toolbar export-bar">
-        <button type="button" id="btnReset" class="tt-btn" data-i18n="reset">Zurücksetzen</button>
+        <button type="button" id="btnReset" class="tt-btn edit-only" data-i18n="reset">Zurücksetzen</button>
+        <button type="button" id="btnFullscreen" class="tt-btn live-only" data-i18n="liveFullscreen">Vollbild</button>
         <span class="tt-spacer"></span>
+        <a id="btnEdit" class="tt-btn tt-btn--quiet live-only" href="./" target="_blank" rel="noopener" data-i18n="liveEdit">Bearbeiten</a>
+        <button type="button" id="btnLivePrint" class="tt-btn live-only" data-i18n="printCard">Trainingskarte drucken</button>
         <button type="button" id="btnLink" class="tt-btn" data-i18n="copyLink">Link kopieren</button>
         <button type="button" id="btnPng" class="tt-btn tt-btn--primary" data-i18n="exportPng">PNG exportieren</button>
         <button type="button" id="btnSvg" class="tt-btn" data-i18n="exportSvg">SVG exportieren</button>
       </div>
 
-      <details class="tt-details card-fields" id="cardFields">
+      <div id="liveNotation" class="live-notation" hidden></div>
+
+      <details class="tt-details card-fields edit-only" id="cardFields">
         <summary data-i18n="cardSummary">Trainingskarte</summary>
         <p class="muted" data-i18n="cardIntro">Für den Ausdruck: A4 quer mit Grafik, Notation und deinen Angaben. Alle Felder sind optional.</p>
         <div class="card-grid">
@@ -125,7 +142,7 @@
     </section>
 
     <!-- Notation / Legende -->
-    <section class="tt-card" aria-labelledby="legend-title">
+    <section class="tt-card edit-only" aria-labelledby="legend-title">
       <h2 id="legend-title" data-i18n-html="legendTitle">Notation &amp; Legende</h2>
 
       <div class="legend-grid">
@@ -136,7 +153,7 @@
     </section>
 
     <!-- Mitmachen & Feedback -->
-    <section class="tt-card" aria-labelledby="feedback-title">
+    <section class="tt-card edit-only" aria-labelledby="feedback-title">
       <h2 id="feedback-title" data-i18n="feedbackTitle">Mitmachen &amp; Feedback</h2>
       <ul class="feedback-list">
         <li data-i18n-html="fbUse"></li>

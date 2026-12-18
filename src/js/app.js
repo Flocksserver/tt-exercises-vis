@@ -255,7 +255,8 @@
   var linkTimer = null;
   function copyLink() {
     var url = shareUrl();
-    history.replaceState(null, '', url);   // Adresszeile zeigt die Übung (Fallback ohne Zwischenablage)
+    // Adresszeile zeigt die Übung (Fallback ohne Zwischenablage); live bleibt ?live=CODE stehen
+    if (!document.body.classList.contains('is-live')) history.replaceState(null, '', url);
     function feedback(key) {
       dom.btnLink.textContent = T(key);
       if (linkTimer) clearTimeout(linkTimer);
@@ -529,7 +530,13 @@
     loadFromLink();
     if (TTV.i18n) TTV.i18n.apply(); else { setYear(); }
     bridgeShellLang();
-    TTV.app = { applyDrill: applyDrill, clear: function () { applyDrill({ mode: 'table', rows: [], multiball: false, title: '' }); } };
+    TTV.app = {
+      applyDrill: applyDrill,
+      clear: function () { applyDrill({ mode: 'table', rows: [], multiball: false, title: '' }); },
+      notation: cardNotation,     // die Übung als Text (Tabelle bzw. Sequenz), wie auf der Trainingskarte
+      printCard: printCard,
+      editUrl: function () { var q = TTV.link.encode(currentDrill()); return location.pathname + (q ? '?' + q : ''); }
+    };
     if (TTV.live) TTV.live.start();
   }
 
