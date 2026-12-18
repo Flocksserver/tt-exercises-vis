@@ -152,3 +152,30 @@ html.print-preview .print-area { display: block; width: 273mm; margin: 0 auto; b
 .pc-goal p { white-space: pre-wrap; margin: 0; }
 .pc-meta { color: #444; font-size: 9.5pt; }
 .pc-foot { margin-top: 6mm; font-size: 8.5pt; color: #666; text-align: right; }
+
+/* Live drawing (?live=CODE, js/live.js): status bar, the diagram first, no hero */
+.live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 var(--tt-s4);
+  padding: 10px 14px; border-radius: var(--tt-radius-sm); font-size: var(--tt-text-sm);
+  background: var(--tt-training-soft); border: 1px solid var(--tt-training); }
+.live-bar[hidden] { display: none; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tt-training); flex: none; }
+.live-bar[data-state="waiting"] .live-dot, .live-bar[data-state="connected"] .live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+.live-bar[data-state="reconnecting"], .live-bar[data-state="unknown"], .live-bar[data-state="ended"], .live-bar[data-state="invalid"] {
+  background: var(--tt-warn-soft); border-color: var(--tt-warn); }
+.live-bar[data-state="reconnecting"] .live-dot, .live-bar[data-state="unknown"] .live-dot,
+.live-bar[data-state="ended"] .live-dot, .live-bar[data-state="invalid"] .live-dot { background: var(--tt-warn); }
+.live-label { text-transform: uppercase; letter-spacing: .06em; }
+.live-code { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.live-status { color: var(--tt-muted); }
+.live-other { margin-left: auto; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+.is-live .tt-hero { display: none; }
+.is-live .tool-card { display: flex; flex-direction: column; }
+.is-live .tool-card > .live-bar { order: -3; }
+.is-live .tool-card > .svg-container { order: -2; }
+.is-live .tool-card > .export-bar { order: -1; }
+.svg-container.live-flash { animation: live-flash .9s ease-out; }
+@keyframes live-flash { from { box-shadow: 0 0 0 4px var(--tt-training); } to { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .live-bar .live-dot, .svg-container.live-flash { animation: none; }
+}

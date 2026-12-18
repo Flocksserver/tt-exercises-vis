@@ -89,7 +89,7 @@
   function emptyHint() {
     var hint = document.createElement('p');
     hint.className = 'svg-empty';
-    hint.textContent = T('svgEmpty');
+    hint.textContent = T(document.body.classList.contains('is-live') ? 'liveEmpty' : 'svgEmpty');
     return hint;
   }
 
@@ -272,6 +272,13 @@
   function loadFromLink() {
     var d = TTV.link && TTV.link.decode(location.search);
     if (!d) return false;
+    applyDrill(d);
+    return true;
+  }
+
+  // Zeigt eine Übung im Format von link.js (auch vom Live-Zeichnen, live.js); title optional.
+  function applyDrill(d) {
+    if (d.title != null && dom.cardTitle) dom.cardTitle.value = d.title;
     if (d.mode === 'sequence') {
       dom.seqA.value = d.seqA;
       dom.seqB.value = d.seqB;
@@ -280,9 +287,9 @@
       dom.panelSequence.classList.toggle('hide-b', d.multiball);
       setMode('sequence');
     } else {
-      loadRows(d.rows, { multiball: d.multiball }, null);   // null: bei Sprachwechsel nicht überschreiben
+      loadRows(d.rows || [], { multiball: d.multiball }, null);   // null: bei Sprachwechsel nicht überschreiben
+      setMode('table');
     }
-    return true;
   }
 
   // --- Eingabe-Tabelle --------------------------------------------------
@@ -522,6 +529,8 @@
     loadFromLink();
     if (TTV.i18n) TTV.i18n.apply(); else { setYear(); }
     bridgeShellLang();
+    TTV.app = { applyDrill: applyDrill, clear: function () { applyDrill({ mode: 'table', rows: [], multiball: false, title: '' }); } };
+    if (TTV.live) TTV.live.start();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
